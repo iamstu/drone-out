@@ -1,4 +1,4 @@
-.PHONY: help setup fetch data basemap schema dev build test lint format
+.PHONY: help setup fetch data basemap schema dev build test lint format zip
 
 help:
 	@echo "Targets:"
@@ -12,6 +12,7 @@ help:
 	@echo "  make test     Run Python (pytest) and web (vitest) tests"
 	@echo "  make lint     Run ruff, eslint, and tsc --noEmit"
 	@echo "  make format   Format Python (ruff) and web (prettier)"
+	@echo "  make zip      Create clean submission zip from git HEAD"
 
 setup:
 	cd pipeline && uv sync --dev
@@ -53,3 +54,7 @@ lint:
 format:
 	cd pipeline && uv run ruff format .
 	cd web && npm run format
+
+zip:
+	git archive --format=zip --prefix=drone-out/ HEAD -o ../drone-out-submission.zip
+	@ls -lh ../drone-out-submission.zip

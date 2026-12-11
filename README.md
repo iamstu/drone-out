@@ -1,16 +1,127 @@
 # Drone Out
 
-> Recreational drone launch-spot finder for Fort Collins, CO — built on Overture Maps, FAA airspace data, USGS elevation, and live NOAA/NWS wind.
+**Drone Out shows recreational drone pilots in Fort Collins, CO where they can launch nearby — open, flat, clear of obstacles, within known FAA & local rules, and flyable in today's wind — with a plain-language explanation for every rating.**
 
-*(Submission README — to be completed in Milestone M8. See [PLAN.md](PLAN.md) for the full architecture and milestones.)*
+> **Live app:** *(add deployed Vercel URL after `vercel --prod`)*
+> **Target city:** Fort Collins, CO · **Overture Maps release:** `2026-11-18.0` (pinned)
 
-## Quick Start
+---
+
+## Why This Idea
+
+Existing drone apps (FAA B4UFLY, Aloft) answer *"Is the airspace restricted?"*, not *"Where is an actual open, flat spot I can safely take off without hitting trees, power lines, or crowds?"*.
+
+Overture Maps is uniquely well-suited for that second question because it unifies **six themes in one open schema** — parks and protected land (`base/land_use`), building footprints and heights (`buildings`), mapped trees (`base/land`), power lines, towers, restrooms, water, and parking (`base/infrastructure`), roads (`transportation`), and sensitive POIs like schools, hospitals, churches, cemeteries, museums, and government offices (`places`). Combining those layers via metric-CRS spatial subtraction and `shapely.maximum_inscribed_circle` yields concrete launch points, clear radii, and human-readable reasons.
+
+**Why Fort Collins?** Before writing code, I probed San Francisco, Leander TX, and Fort Collins CO against Overture and FAA data:
+- **San Francisco** sits heavily under SFO/OAK `0 ft` ceilings and NPS bans (Presidio, Crissy Field, Ocean Beach), making the map mostly red.
+- **Leander, TX** has no controlled airspace at all (every spot is 400 ft uncontrolled) and sparse OSM tree mapping.
+- **Fort Collins, CO** has rich Overture coverage, a real gradient of FAA LAANC ceilings (`0 / 100 / 200 / 400 ft`) around Northern Colorado Regional Airport, a 3 NM stadium event zone (Canvas Stadium), 3 official FAA recreational club fields, foothill terrain slope, and a municipal Natural Area drone ban (Muni Code §23-193) that can be enforced directly from Overture's `protected` layer.
+
+---
+
+## How It Works
+
+```
+pipeline/ (Python, offline)
+  Overture GeoParquet (DuckDB S3) ──┐
+  FAA ArcGIS (LAANC, stadiums, RC) ─┼─► Metric-CRS spatial subtraction (EPSG:32613)
+  USGS 3DEP 10 m DEM (HTTP range) ──┤   + maximum_inscribed_circle launch discovery
+  NWS /points grid lookup (cached) ─┘   + pure scoring & plain-language reasons
+                                              │
+                                              ▼
+                                 web/public/data/ (~330 KB static)
+                                 spots.geojson · overlays.geojson · meta.json
+                                              │
+                                              ▼
+web/ (Static React + TypeScript + MapLibre GL JS)
+  Overture PMTiles basemap + live browser wind from api.weather.gov
+```
+
+### What Overture Provides vs. Outside Sources
+| Layer | Source | Role |
+|---|---|---|
+| Candidate parks, pitches, rec grounds & adjacent lawns | **Overture** `base/land_use` | Candidate areas + exact launch-point surface |
+| Protected Natural Areas, Open Spaces, State Parks | **Overture** `base/land_use` | Hard-no enforcement & map boundaries |
+| Buildings & heights (~58% populated; rest estimated) | **Overture** `buildings` | 10 m exclusion buffer + tallest-building-within-100 m metric |
+| Trees & wooded areas | **Overture** `base/land` | 5–6 m exclusion buffer + tree density + under-mapped warning |
+| Power lines, towers, comm towers, substations, amenities | **Overture** `base/infrastructure` | 10–50 m exclusion buffers, critical-utility hard-no, restrooms/water/parking |
+| Roads, rail, trails, water | **Overture** `transportation` & `base/water` | 3–30 m exclusion buffers + fallback area naming |
+| Sensitive POIs (cemeteries, memorials, churches, museums, gov/emergency/prisons/zoos) | **Overture** `places` | 50–100 m hard-no buffers & privacy penalties |
+| Vector basemap + toggleable Obstacles layer | **Overture** PMTiles | Daylight basemap + height-colored buildings, power lines, trees |
+| Airspace ceilings, stadium TFR, RC club fields | FAA UAS Data Delivery System | `0–400 ft` LAANC grids, Canvas Stadium 3/3.5 NM warning, club fields |
+| Terrain slope & elevation | USGS 3DEP 1/3 arc-second (~10 m) | `>10°` launch-slope hard-no & flatness subscore |
+| Live 6-hour wind, gusts, temp & rain | NOAA / NWS (`api.weather.gov`) | Client-side flyability for Mini (`<15/20 mph`) & Standard (`<18/24 mph`) |
+
+### Scoring Model (0–100, Transparent in UI)
+Every weight lives in [pipeline/droneout/config.py](pipeline/droneout/config.py) and is displayed in the app's **About** modal:
+- **Open clear radius (30%)** · **Trees `<50 m` (15%)** · **Power lines/towers (15%)** · **Building height `<100 m` (10%)** · **Privacy/sensitive neighbors (10%)** · **FAA airspace ceiling (10%)** · **Slope (5%)** · **Ground surface (5%)**.
+- **Hard-no disqualifiers** are never hidden — they remain greyed-out and clickable with the exact reason (0 ft FAA ceiling, federal restrictions, Fort Collins Natural Areas / Open Spaces / State Parks, respectful/sensitive sites, government/emergency/critical-utility facilities, or launch slope `>10°`).
+
+---
+
+## Key Trade-Offs & Cuts
+
+| Decision | Trade-off / Why |
+|---|---|
+| **Static pre-computed data, no backend** | Everything except live NWS wind runs offline into ~330 KB of static GeoJSON (`spots.geojson` + `overlays.geojson`). Gives zero-cost hosting, fast loads, and high reliability. Monthly Overture updates could run via a scheduled GitHub Action without adding a server. |
+| **Single city (Fort Collins) for v1** | Keeps the bundle small, lets us hand-validate 20 spots against real geography, and lets us reflect real municipal code (§23-193). All city parameters live in `config.py`. |
+| **Overture PMTiles streamed in prod, local extract optional** | Fort Collins PMTiles total ~75 MB, so `web/public/data/tiles/` is gitignored. `useSpots.ts` uses local tiles if `make basemap` was run, and automatically falls back to Overture's public CORS-enabled S3 PMTiles in production deployments. |
+| **Cut: Community star/thumbs ratings** | Requires auth, a database, moderation, and suffers from cold-start empty states. A zero-backend `"Report a spot issue"` flow backed by a checked-in `overrides.json` is a better next step. |
+| **Cut: Terrain-wind amplification (TPI)** | Multiplying NWS wind direction by DEM ridge/valley exposure is unvalidated without anemometer ground truth; honest surface-wind gust limits with a 33 ft altitude-shear note are far more trustworthy. |
+| **Cut: 1 m LiDAR DEM** | Much larger download with negligible impact on park-scale launch decisions compared to USGS 1/3 arc-second (~10 m) COG window reads. |
+| **Never claim "legal"** | No national dataset captures every municipal park ordinance or temporary park signage. The app reports suitability and known restrictions only, and links FAA B4UFLY on every spot card. |
+
+---
+
+## Real Data Quirks Found & Fixed
+
+Every one of these came from inspecting actual outputs rather than assuming clean data (see [docs/validation.md](docs/validation.md) for the full 20-spot audit):
+1. **Dateline-spanning & oversized polygons:** Overture `land_use` contains Papahānaumokuākea Marine National Monument (`bbox -180..180`) and BLM Royal Gorge (`260k ha`), which match every bbox query. Solved with a two-stage filter: Parquet bbox pruning + exact `ST_Intersects` against the buffered city boundary.
+2. **Fort Collins crosses the `-105°` meridian:** Reading a single USGS tile (`n41w105`) silently missed the western ~80% of Fort Collins and the foothills. `fetch_dem.py` dynamically resolves and mosaics all intersecting 1°×1° tiles (`n41w106` + `n41w105`).
+3. **Private pastures & corporate lawns:** Initial candidate extraction included `agriculture/meadow` and standalone `managed/grass`, putting private fields at #1–#3. Restricting to public recreation cores (`park`, `pitch`, `recreation_ground` + directly adjacent lawns) raised named public spots from 46% to 74% (`172` spots: `61 great`, `60 ok`, `51 nofly`).
+4. **Surface bleed across dissolved parks:** A tiny paved roller rink inside Spring Canyon Park overwrote the whole 45 ha grassy park as `recreation_paved`. Fixed by resolving `surface` at the exact launch coordinate.
+5. **Overture `public_utility` noise:** In Fort Collins, `public_utility` is mostly dumpster-rental and junk-removal companies (`Skyline Roll Off Services`). Removed `public_utility` from hard-no places while keeping real power plants/substations from Overture `infrastructure`.
+6. **Missing data ≠ clear:** ~42% of Fort Collins buildings lack `height` (estimated from floors/footprint and explicitly flagged `(est.)`), and >50% of outer spots have 0 mapped OSM trees within 300 m (capped at a cautious `0.6` tree subscore with an explicit UI warning instead of awarding `15/15`).
+
+---
+
+## Running Locally
+
+**Prerequisites:** Python 3.12+ with [`uv`](https://docs.astral.sh/uv/), Node.js 20+, and optionally `pmtiles` (`brew install pmtiles`) for local offline basemap tiles.
 
 ```bash
+# 1. Install Python pipeline and web dependencies
 make setup
-make test
+
+# 2. Start the web app (pre-generated Fort Collins data is already committed in web/public/data/)
 make dev
+# -> http://localhost:5173
+
+# 3. Run all tests (28 pytest + 12 vitest) and linters (ruff, eslint, tsc)
+make lint test
+
+# 4. Re-run the full offline data pipeline from Overture S3, FAA ArcGIS, USGS DEM, and NWS
+make data
+
+# 5. (Optional) Extract local Fort Collins Overture PMTiles for offline dev
+make basemap
+
+# 6. Build a clean submission zip from git HEAD
+make zip
 ```
+
+Schema single source of truth: `pipeline/droneout/schema.py` generates `web/src/types/spot.ts` (including JSDoc field descriptions) via `make schema`.
+
+---
+
+## What I'd Do Next
+1. **"Best time to fly today":** Scan the hourly NWS forecast we already fetch to highlight the calmest 2-hour window for each spot.
+2. **Nearby post-flight spots:** Surface nearby open cafés/restaurants/hobby shops from Overture `places` (strictly filtered to `confidence >= 0.85` and `operating_status = 'open'`).
+3. **"Report a spot issue" + `overrides.json`:** Zero-backend ground-truth feedback loop so locked gates or new park signage can immediately flip a spot on the next build.
+4. **Monthly GitHub Actions refresh:** Poll Overture's STAC catalog monthly, rerun `make data`, and open a PR for automatic static redeployment.
+
+---
 
 ## Attribution
 © OpenStreetMap contributors (ODbL) · Overture Maps Foundation · FAA · USGS 3DEP · NOAA/NWS
