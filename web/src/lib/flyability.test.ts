@@ -4,16 +4,17 @@ import type { HourlyWind } from "./wind";
 
 describe("evaluateGustMph", () => {
   it("classifies Mini drone gust limits", () => {
-    expect(evaluateGustMph(11.9, "mini")).toBe("good");
-    expect(evaluateGustMph(12, "mini")).toBe("marginal");
-    expect(evaluateGustMph(18, "mini")).toBe("marginal");
-    expect(evaluateGustMph(18.1, "mini")).toBe("nofly");
+    expect(evaluateGustMph(14.9, "mini")).toBe("good");
+    expect(evaluateGustMph(15, "mini")).toBe("marginal");
+    expect(evaluateGustMph(20, "mini")).toBe("marginal");
+    expect(evaluateGustMph(20.1, "mini")).toBe("nofly");
   });
 
   it("classifies Standard drone gust limits", () => {
-    expect(evaluateGustMph(17.5, "standard")).toBe("good");
-    expect(evaluateGustMph(20, "standard")).toBe("marginal");
-    expect(evaluateGustMph(26, "standard")).toBe("nofly");
+    expect(evaluateGustMph(17.9, "standard")).toBe("good");
+    expect(evaluateGustMph(18, "standard")).toBe("marginal");
+    expect(evaluateGustMph(24, "standard")).toBe("marginal");
+    expect(evaluateGustMph(24.1, "standard")).toBe("nofly");
   });
 });
 
@@ -21,7 +22,7 @@ describe("evaluateHourFlyability", () => {
   it("emits freezing and precipitation alerts and falls back to sustained wind when gust is null", () => {
     const hour: HourlyWind = {
       timeMs: Date.parse("2026-12-11T15:00:00Z"),
-      speedMph: 20,
+      speedMph: 22,
       gustMph: null,
       dirDeg: 315,
       dirCompass: "NW",
@@ -30,7 +31,7 @@ describe("evaluateHourFlyability", () => {
     };
     const mini = evaluateHourFlyability(hour, "mini");
     expect(mini.status).toBe("nofly");
-    expect(mini.effectiveMph).toBe(20);
+    expect(mini.effectiveMph).toBe(22);
     expect(mini.alerts).toHaveLength(2);
 
     const standard = evaluateHourFlyability(hour, "standard");

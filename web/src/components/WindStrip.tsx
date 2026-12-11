@@ -118,9 +118,10 @@ export function WindStrip({
       </div>
 
       <p className={styles.footnote}>
-        NOAA/NWS {forecast.gridKey} · {classMeta.label} limits: &lt;
-        {classMeta.goodMax} good, {classMeta.goodMax}–{classMeta.marginalMax}{" "}
-        marginal, &gt;{classMeta.marginalMax} mph no-fly (gusts).
+        NOAA/NWS {forecast.gridKey} surface wind (33 ft) — expect stronger gusts
+        at flight altitude. {classMeta.label} limits: &lt;{classMeta.goodMax}{" "}
+        good, {classMeta.goodMax}–{classMeta.marginalMax} marginal, &gt;
+        {classMeta.marginalMax} mph no-fly.
       </p>
     </div>
   );

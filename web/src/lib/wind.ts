@@ -39,9 +39,9 @@ export interface GridForecast {
 const KMH_TO_MPH = 0.621371;
 const KT_TO_MPH = 1.15078;
 const MS_TO_MPH = 2.23694;
-const CACHE_TTL_MS = 15 * 60 * 1000;
+const CACHE_TTL_MS = 15 * 60 * 1000; // NWS grid forecasts update ~hourly; 15m avoids repeat hits
 const FETCH_TIMEOUT_MS = 10_000;
-const MAX_CONCURRENCY = 4;
+const MAX_CONCURRENCY = 4; // Stay polite to public api.weather.gov rate limits
 const STORAGE_PREFIX = "droneout:nws:v1:";
 
 const COMPASS_8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;

@@ -38,27 +38,27 @@ USGS_DEM_URL_TEMPLATE = (
 NWS_API_BASE = "https://api.weather.gov"
 HTTP_USER_AGENT = "(DroneOut-Pipeline, contact@example.com)"
 
-# Obstacle exclusion buffers (meters)
+# Obstacle exclusion buffers (meters) — judgment calls for safe takeoff/landing & GPS/VLOS clearance
 OBSTACLE_BUFFERS_M: dict[str, float] = {
-    "building": 10.0,
-    "tree_point": 6.0,
+    "building": 10.0,  # Avoid roof turbulence and GPS multipath near walls
+    "tree_point": 6.0,  # Typical mature crown radius around an OSM trunk point
     "forest_area": 5.0,
-    "power_line": 25.0,
+    "power_line": 25.0,  # Hard-to-see wires + EM compass interference margin
     "power_tower": 10.0,
-    "comm_tower": 50.0,
-    "major_road": 30.0,
+    "comm_tower": 50.0,  # RF interference + guy-wire setback
+    "major_road": 30.0,  # FAA restricts sustained flight over moving vehicles
     "minor_road": 10.0,
     "footway": 3.0,
     "water": 5.0,
-    "playground": 15.0,
+    "playground": 15.0,  # Setback from children / bystanders
 }
 
 # Candidate geometry thresholds
-MIN_CLEAR_RADIUS_M = 12.0
-MULTI_SPOT_AREA_THRESHOLD_M2 = 40_000.0  # 4 ha
+MIN_CLEAR_RADIUS_M = 12.0  # ~24 m diameter minimum comfortable takeoff/landing clearing
+MULTI_SPOT_AREA_THRESHOLD_M2 = 40_000.0  # 4 ha; split large parks into multiple spaced spots
 MAX_SPOTS_PER_POLYGON = 3
 
-# Scoring weights (must sum to 100)
+# Scoring weights (must sum to 100) — openly stated judgment calls shown in the About panel
 SCORE_WEIGHTS: dict[str, int] = {
     "open": 30,
     "trees": 15,
@@ -73,6 +73,7 @@ SCORE_WEIGHTS: dict[str, int] = {
 # Tier cutoffs
 TIER_GREAT_MIN = 75
 TIER_OK_MIN = 50
+# >10° ground tilt risks prop strikes or tip-overs during consumer-drone takeoff/landing
 MAX_LAUNCH_SLOPE_DEG = 10.0
 
 # Hard-no sensitive place categories (Overture `places.basic_category`) and exclusion radius (m)

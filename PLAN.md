@@ -312,8 +312,8 @@ interface SpotProps {
 
   | Class | Good | Marginal | No-fly |
   |---|---|---|---|
-  | Mini (< 250 g) | gust < 12 mph | 12–18 | > 18 |
-  | Standard (250–900 g) | gust < 18 mph | 18–25 | > 25 |
+  | Mini (< 250 g) | gust < 15 mph | 15–20 | > 20 |
+  | Standard (250–900 g) | gust < 18 mph | 18–24 | > 24 |
 
   Extra warnings: rain chance ≥ 50%, temperature ≤ 32 °F ("cold reduces battery life," relevant in Fort Collins winters).
 - **Failure:** on timeout or error, the strip shows "Wind unavailable — check a forecast before flying." Static scores still work, and "Flyable now" is disabled with a tooltip.
