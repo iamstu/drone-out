@@ -1,11 +1,12 @@
 import type { TierFilter } from "../components/TopBar";
 import type { DroneClass } from "./flyability";
 
+/** Shareable app state synced to window.location.hash (#spot=...&class=...&now=...&filter=...). */
 export interface AppUrlState {
-  spotId: string | null;
-  droneClass: DroneClass;
-  flyableNow: boolean;
-  filter: TierFilter;
+  spotId: string | null; // Selected spot ID from #spot
+  droneClass: DroneClass; // Defaults to "mini" when omitted from hash
+  flyableNow: boolean; // True when #now=1
+  filter: TierFilter; // Defaults to "all" when omitted from hash
 }
 
 const VALID_FILTERS = new Set<TierFilter>([

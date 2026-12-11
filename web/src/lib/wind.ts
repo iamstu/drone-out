@@ -20,20 +20,22 @@ export interface NwsGridpointResponse {
   };
 }
 
+/** One expanded hourly forecast slot converted from NWS metric series into US units. */
 export interface HourlyWind {
-  timeMs: number;
-  speedMph: number | null;
-  gustMph: number | null;
-  dirDeg: number | null;
-  dirCompass: string | null;
-  tempF: number | null;
-  precipPct: number | null;
+  timeMs: number; // Start of hour (UTC ms)
+  speedMph: number | null; // Sustained 33 ft surface wind from NWS windSpeed
+  gustMph: number | null; // Surface wind gust from NWS windGust (null on calm hours)
+  dirDeg: number | null; // Wind bearing in degrees (meteorological "from" direction)
+  dirCompass: string | null; // 8-point compass label derived from dirDeg
+  tempF: number | null; // Air temp converted from NWS degC; <=32 triggers cold-battery alert
+  precipPct: number | null; // Precipitation probability (%); >=50 triggers weather alert
 }
 
+/** Parsed & cached 6-hour forecast for a single NWS grid cell. */
 export interface GridForecast {
-  gridKey: string;
-  fetchedAtMs: number;
-  hours: HourlyWind[];
+  gridKey: string; // "OFFICE/x,y" (e.g. "BOU/63,100")
+  fetchedAtMs: number; // Client timestamp used for 15-minute cache TTL
+  hours: HourlyWind[]; // Next 6 hourly slots starting at current floor hour
 }
 
 const KMH_TO_MPH = 0.621371;

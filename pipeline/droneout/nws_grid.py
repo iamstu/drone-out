@@ -19,7 +19,7 @@ from droneout.db import connect
 log = logging.getLogger(__name__)
 
 NWS_CACHE_PATH = RAW_DIR / "nws_grid_cache.json"
-BUCKET_STEP_DEG = 0.02
+BUCKET_STEP_DEG = 0.02  # ~2 km; finer than NWS's ~2.5 km grid so nearby spots share 1 lookup
 
 
 def bucket_key(lat: float, lon: float, step: float = BUCKET_STEP_DEG) -> str:

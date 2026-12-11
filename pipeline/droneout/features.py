@@ -38,10 +38,11 @@ log = logging.getLogger(__name__)
 
 NM_TO_METERS = 1852.0
 FEET_TO_METERS = 0.3048
-POWER_SEARCH_RADIUS_M = 500.0
-AMENITY_SEARCH_RADIUS_M = 800.0
-HELIPAD_SEARCH_RADIUS_M = 1500.0
-STADIUM_WARN_MAX_NM = 3.5
+POWER_SEARCH_RADIUS_M = 500.0  # Beyond 500 m, overhead lines don't affect local launch scoring
+AMENITY_SEARCH_RADIUS_M = 800.0  # ~10-minute walk for restrooms/water/parking
+HELIPAD_SEARCH_RADIUS_M = 1500.0  # Query margin for the <1000 m helipad proximity warning
+STADIUM_WARN_MAX_NM = 3.5  # 3.0 NM FAA event TFR + 0.5 NM VLOS buffer
+FOCO_FALLBACK_ELEV_M = 1525.0  # Mean FoCo elevation used for outlying club fields outside DEM
 
 
 def _read_gdf(con: Any, query: str, geom_col: str = "geometry") -> gpd.GeoDataFrame:
@@ -79,12 +80,12 @@ def _sample_dem_and_slope(
     """Return `(slope_deg, slope_p90_deg, elev_m)` at a metric point & clear circle."""
     b = dem_src.bounds
     if not (b.left <= pt.x <= b.right and b.bottom <= pt.y <= b.top):
-        return (0.0, 0.0, 1525.0)
+        return (0.0, 0.0, FOCO_FALLBACK_ELEV_M)
 
     elev_val = float(next(dem_src.sample([(pt.x, pt.y)]))[0])
     slope_val = float(next(slope_src.sample([(pt.x, pt.y)]))[0])
     if not np.isfinite(elev_val) or elev_val == NODATA_VAL:
-        elev_val = 1525.0
+        elev_val = FOCO_FALLBACK_ELEV_M
     if not np.isfinite(slope_val) or slope_val == NODATA_VAL:
         slope_val = 0.0
 
@@ -444,8 +445,10 @@ def compute_all_features() -> int:
                         if tg.geom_type == "Point":
                             n_trees += 1
                         elif tg.geom_type in ("LineString", "MultiLineString"):
+                            # Approximate tree count along a tree_row (~8 m crown spacing)
                             n_trees += max(1, round(tg.intersection(buf50).length / 8.0))
                         else:
+                            # Approximate tree count inside a wooded polygon (~1 tree per 100 m²)
                             n_trees += max(1, round(tg.intersection(buf50).area / 100.0))
                 # In a city with mapped tree zones, 0 trees within 300 m (~28 ha)
                 # indicates incomplete OSM tree mapping rather than truly treeless terrain.

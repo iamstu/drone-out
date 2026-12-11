@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 
+/** Browser GPS coordinates from navigator.geolocation; used for distance sort & map dot. */
 export interface UserLocation {
   lon: number;
   lat: number;
@@ -8,7 +9,7 @@ export interface UserLocation {
 export interface GeolocationState {
   location: UserLocation | null;
   loading: boolean;
-  error: string | null;
+  error: string | null; // Shown as a non-blocking banner if permission denied or unavailable
   locate: () => void;
 }
 

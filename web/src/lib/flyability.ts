@@ -36,10 +36,11 @@ export function evaluateGustMph(
   return "nofly";
 }
 
+/** Result of evaluating one NWS hourly slot against a drone class; drives WindStrip & Flyable now. */
 export interface HourFlyability {
-  status: WindStatus;
-  effectiveMph: number | null;
-  alerts: string[];
+  status: WindStatus; // Classified from effectiveMph against DRONE_CLASS_META
+  effectiveMph: number | null; // gustMph if provided by NWS, else sustained speedMph
+  alerts: string[]; // Non-wind advisories (precipitation >=50%, freezing <=32°F)
 }
 
 export function evaluateHourFlyability(

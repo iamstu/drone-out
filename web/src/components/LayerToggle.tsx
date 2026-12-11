@@ -1,11 +1,12 @@
 import { useState } from "react";
 import styles from "./LayerToggle.module.css";
 
+/** Toggleable map overlays controlled by LayerToggle and reflected in MapView & Legend. */
 export interface LayerVisibility {
-  faaGrid: boolean;
-  naturalAreas: boolean;
-  stadiumRing: boolean;
-  obstacles: boolean;
+  faaGrid: boolean; // FAA UAS Facility Map LAANC ceilings & 0 ft no-fly zones
+  naturalAreas: boolean; // Overture protected Natural Area / Open Space polygons
+  stadiumRing: boolean; // Canvas Stadium 3 NM event TFR boundary
+  obstacles: boolean; // Overture PMTiles building heights, power lines, and trees
 }
 
 interface LayerToggleProps {

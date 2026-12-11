@@ -1,8 +1,9 @@
 import type { Kind, Tier } from "../types/spot";
 
+/** Visual styling for each rating tier; pairs color with a non-color symbol for accessibility. */
 export interface TierMeta {
   label: string;
-  symbol: string;
+  symbol: string; // Rendered inside MapLibre circles and SpotList/SpotSheet badges
   color: string;
   bg: string;
   border: string;

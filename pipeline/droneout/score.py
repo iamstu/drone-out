@@ -82,16 +82,16 @@ DUSTY_SURFACES = frozenset({"sand", "recreation_sand", "fine_gravel", "gravel", 
 
 @dataclass(frozen=True)
 class HardNoSite:
-    """A nearby or overlapping restricted/sensitive site that disqualifies a spot."""
+    """Nearby/overlapping restricted site from Overture land_use, places, or power tables."""
 
-    name: str
-    category: str
-    distance_m: float
+    name: str  # Place/facility name shown in the no-fly reason text
+    category: str  # Normalized Overture category or matched keyword
+    distance_m: float  # Distance from launch point in meters (0 if overlapping)
 
 
 @dataclass(frozen=True)
 class SpotFeatures:
-    """All computed features for one candidate launch spot, ready for scoring."""
+    """Intermediate per-spot metrics computed by features.py and consumed by score.py/reasons.py."""
 
     spot_id: str
     name: str
@@ -130,8 +130,10 @@ class SpotFeatures:
 
 @dataclass(frozen=True)
 class ScoreResult:
+    """Scoring output passed from score.py into reasons.py and export.py."""
+
     tier: Tier
-    score: int | None
+    score: int | None  # 0–100 weighted total; None when hard_no_reasons is non-empty
     subscores: Subscores
     hard_no_reasons: list[str]
     warnings: list[str]
@@ -222,8 +224,9 @@ def evaluate_hard_no(f: SpotFeatures) -> list[str]:
 
 def compute_subscores(f: SpotFeatures) -> Subscores:
     """Compute clamped 0–1 subscores for every weighted factor in config.SCORE_WEIGHTS."""
-    open_s = clamp01((f.clear_radius_m - 12.0) / (60.0 - 12.0))
-    trees_s = clamp01(1.0 - f.n_trees_50m / 25.0)
+    # Linear ramps between practical minimum and "as good as it gets" saturation points
+    open_s = clamp01((f.clear_radius_m - 12.0) / (60.0 - 12.0))  # 120 m diameter saturates at 1.0
+    trees_s = clamp01(1.0 - f.n_trees_50m / 25.0)  # >=25 trees within 50 m = dense canopy (0.0)
 
     line_s = (
         1.0
@@ -233,7 +236,7 @@ def compute_subscores(f: SpotFeatures) -> Subscores:
     tower_s = 1.0 if f.dist_tower_m is None else clamp01((f.dist_tower_m - 10.0) / (80.0 - 10.0))
     power_s = min(line_s, tower_s)
 
-    buildings_s = clamp01(1.0 - (f.max_bldg_h_100m - 8.0) / (30.0 - 8.0))
+    buildings_s = clamp01(1.0 - (f.max_bldg_h_100m - 8.0) / (30.0 - 8.0))  # <=8 m (2-story) = 1.0
 
     if "school" in f.near_sensitive or "hospital" in f.near_sensitive:
         people_s = 0.2

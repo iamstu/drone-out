@@ -2,26 +2,28 @@ import { useEffect, useState } from "react";
 import type { FeatureCollection } from "geojson";
 import type { SpotFeature, SpotFeatureCollection } from "../types/spot";
 
+/** Pipeline build metadata loaded from /data/meta.json; shown in AboutPanel & list header. */
 export interface DataMeta {
   city: string;
-  overtureRelease: string;
-  faaFetchedAtUtc: string | null;
+  overtureRelease: string; // Pinned Overture release tag used during offline data prep
+  faaFetchedAtUtc: string | null; // ISO timestamp of last FAA ArcGIS fetch
   demSource: string;
-  demTiles: string[];
+  demTiles: string[]; // USGS 1x1 deg DEM tiles mosaicked for this city
   generatedAtUtc: string;
   gitSha: string;
-  scoreWeights: Record<string, number>;
+  scoreWeights: Record<string, number>; // Factor weights (sum=100) from pipeline config.py
   tierCutoffs: { great: number; ok: number };
   totalSpots: number;
   countsByTier: Record<string, number>;
 }
 
+/** Static datasets loaded once at app startup from /data/*. */
 export interface SpotsState {
-  spots: SpotFeature[];
+  spots: SpotFeature[]; // Parsed launch spot features from spots.geojson
   spotsGeoJson: SpotFeatureCollection | null;
-  overlays: FeatureCollection | null;
+  overlays: FeatureCollection | null; // FAA grids, protected areas, stadium ring from overlays.geojson
   meta: DataMeta | null;
-  tilesBaseUrl: string | null;
+  tilesBaseUrl: string | null; // Local /data/tiles if extracted, else public Overture S3 PMTiles
   loading: boolean;
   error: string | null;
 }

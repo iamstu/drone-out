@@ -17,6 +17,7 @@ log = logging.getLogger(__name__)
 
 # Generous visual extent covering Fort Collins, Horsetooth, Laporte, and Wellington club fields
 BASEMAP_BBOX = (-105.28, 40.38, -104.88, 40.78)
+# Max zoom 14 matches Overture's published PMTiles native max zoom
 BASEMAP_THEMES: tuple[tuple[str, int], ...] = (
     ("base", 14),
     ("buildings", 14),
@@ -29,9 +30,7 @@ def fetch_basemap(*, force: bool = False) -> dict[str, float]:
     """Extract regional Overture PMTiles for the web basemap."""
     pmtiles_bin = shutil.which("pmtiles")
     if not pmtiles_bin:
-        raise RuntimeError(
-            "`pmtiles` CLI not found on PATH. Install via `brew install pmtiles`."
-        )
+        raise RuntimeError("`pmtiles` CLI not found on PATH. Install via `brew install pmtiles`.")
 
     TILES_DIR.mkdir(parents=True, exist_ok=True)
     bbox_str = ",".join(str(v) for v in BASEMAP_BBOX)

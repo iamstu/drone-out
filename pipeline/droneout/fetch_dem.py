@@ -35,7 +35,7 @@ RAW_DEM_PATH = RAW_DIR / "dem_wgs84.tif"
 DEM_META_PATH = RAW_DIR / "dem_meta.json"
 DEM_UTM_PATH = WORK_DIR / "dem_utm.tif"
 SLOPE_UTM_PATH = WORK_DIR / "slope_utm.tif"
-TARGET_RES_M = 10.0
+TARGET_RES_M = 10.0  # Matches native USGS 1/3 arc-second (~10 m) grid spacing
 NODATA_VAL = -9999.0
 
 

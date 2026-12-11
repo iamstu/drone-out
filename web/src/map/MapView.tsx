@@ -505,6 +505,8 @@ export function MapView({
       FOCO_CENTER[0],
       FOCO_CENTER[1],
     );
+    // Only auto-pan to the user's GPS location if they are within 50 km of Fort Collins,
+    // so remote reviewers don't get pulled off the Fort Collins map.
     if (distToFoco < 50_000) {
       map.flyTo({
         center: [userLocation.lon, userLocation.lat],

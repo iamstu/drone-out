@@ -7,13 +7,14 @@ import {
 } from "../lib/wind";
 import type { NwsGrid, SpotFeature } from "../types/spot";
 
+/** Live NOAA/NWS forecast state keyed by gridKey ("OFFICE/x,y"). */
 export interface WindHookState {
-  forecasts: Record<string, GridForecast>;
-  errors: Record<string, string>;
-  pendingKeys: Set<string>;
-  apiUnavailable: boolean;
-  loadForGrid: (grid: NwsGrid) => void;
-  loadForSpots: (spots: SpotFeature[]) => void;
+  forecasts: Record<string, GridForecast>; // Resolved 6h forecasts; read by SpotList & WindStrip
+  errors: Record<string, string>; // Per-grid fetch error messages for WindStrip retry UI
+  pendingKeys: Set<string>; // Grid keys currently in flight
+  apiUnavailable: boolean; // True when all attempted grids failed; disables "Flyable now"
+  loadForGrid: (grid: NwsGrid) => void; // Fetches one grid cell on spot selection
+  loadForSpots: (spots: SpotFeature[]) => void; // Progressively fetches unique grids for Flyable now
 }
 
 export function useWind(): WindHookState {

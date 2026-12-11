@@ -42,13 +42,13 @@ COMM_TOWER_CLASSES = frozenset({"communication_tower", "mobile_phone_tower"})
 
 @dataclass(frozen=True)
 class LaunchSpotGeom:
-    """A single launch point and clear circle discovered inside an open polygon."""
+    """Metric-CRS launch geometry from maximum_inscribed_circle; persisted to spots_geom."""
 
-    launch_point: Point
-    clear_radius_m: float
-    clear_circle: Polygon
-    open_area_m2: float
-    open_geom: BaseGeometry
+    launch_point: Point  # Circle center (recommended takeoff/landing coordinate)
+    clear_radius_m: float  # Radius to nearest buffered obstacle in meters
+    clear_circle: Polygon  # Buffered clear circle used for neighbor proximity checks & UI overlay
+    open_area_m2: float  # Total unobstructed area of the parent dissolved polygon
+    open_geom: BaseGeometry  # Unobstructed polygon piece containing this launch point
 
 
 def extract_polygons(geom: BaseGeometry) -> list[Polygon]:
