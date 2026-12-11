@@ -28,6 +28,15 @@
   flex-shrink: 0;
 }
 
+.windBanner {
+  padding: 0.5rem 0.8rem;
+  background: #fef2f2;
+  color: #991b1b;
+  border-bottom: 1px solid #fecaca;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
 .listHeader {
   position: sticky;
   top: 0;

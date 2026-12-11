@@ -1,0 +1,149 @@
+.box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.65rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.loading {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #475569;
+}
+
+.errorBox {
+  background: #fef2f2;
+  border-color: #fecaca;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.errorText {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #991b1b;
+}
+
+.retryBtn {
+  border: 1px solid #fca5a5;
+  background: #ffffff;
+  color: #991b1b;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.28rem 0.55rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.good {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.marginal {
+  background: #fef3c7;
+  color: #78350f;
+}
+
+.nofly {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.currentNums {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.alerts {
+  margin: 0;
+  padding: 0.45rem 0.6rem 0.45rem 1.25rem;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  color: #78350f;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.slot {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.35rem 0.2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.18rem;
+}
+
+.hour {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.chip {
+  width: 100%;
+  padding: 0.14rem 0.15rem;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.chip small {
+  font-size: 0.6rem;
+  font-weight: 600;
+}
+
+.sub {
+  font-size: 0.64rem;
+  color: #475569;
+}
+
+.precip {
+  font-size: 0.6rem;
+  color: #64748b;
+  min-height: 0.75rem;
+}
+
+.footnote {
+  margin: 0;
+  font-size: 0.68rem;
+  color: #64748b;
+  line-height: 1.35;
+}

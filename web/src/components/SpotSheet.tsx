@@ -1,15 +1,31 @@
 import { formatDistanceM } from "../lib/distance";
+import type { DroneClass } from "../lib/flyability";
 import { TIER_META, spotBadgeSymbol, spotMarkerColor } from "../lib/tiers";
+import type { GridForecast } from "../lib/wind";
 import type { SpotFeature } from "../types/spot";
 import { ReasonList } from "./ReasonList";
+import { WindStrip } from "./WindStrip";
 import styles from "./SpotSheet.module.css";
 
 interface SpotSheetProps {
   spot: SpotFeature;
   onClose: () => void;
+  droneClass: DroneClass;
+  forecast: GridForecast | undefined;
+  windLoading: boolean;
+  windError: string | undefined;
+  onRetryWind: () => void;
 }
 
-export function SpotSheet({ spot, onClose }: SpotSheetProps) {
+export function SpotSheet({
+  spot,
+  onClose,
+  droneClass,
+  forecast,
+  windLoading,
+  windError,
+  onRetryWind,
+}: SpotSheetProps) {
   const p = spot.properties;
   const [lon, lat] = spot.geometry.coordinates;
   const meta = TIER_META[p.tier];
@@ -62,6 +78,17 @@ export function SpotSheet({ spot, onClose }: SpotSheetProps) {
           </span>
         </div>
       </div>
+
+      <section className={styles.section}>
+        <h3 className={styles.heading}>Live wind (next 6 hours)</h3>
+        <WindStrip
+          forecast={forecast}
+          loading={windLoading}
+          error={windError}
+          droneClass={droneClass}
+          onRetry={onRetryWind}
+        />
+      </section>
 
       <section className={styles.section}>
         <h3 className={styles.heading}>Why this rating</h3>

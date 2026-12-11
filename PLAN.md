@@ -354,7 +354,7 @@ Each milestone ends in a working state and a commit.
 | M2 | **Candidates and launch points** | `candidates.py` outputs launch points + clear circles; geometry tests pass; quick visual check in geojson.io / QGIS looks right | 4 h | Done |
 | M3 | **Features, score, reasons** | All §5.6 features; hard-no rules; scores; reasons; unit tests; `spots.geojson` passes the schema | 4 h | Done |
 | M4 | **App skeleton** | Overture base map from local PMTiles; spots layer by tier; tap → SpotSheet with reasons; list view | 4 h | Done |
-| M5 | **Wind** | NWS fetch with caching; WindStrip; drone-class toggle; "Flyable now" filter; failure state | 3 h | Not Started |
+| M5 | **Wind** | NWS fetch with caching; WindStrip; drone-class toggle; "Flyable now" filter; failure state | 3 h | Done |
 | M6 | **Polish** | Mobile bottom sheet; onboarding; About panel with weights and attribution; layer toggles; URL state; accessibility pass; Lighthouse | 4 h | Not Started |
 | M7 | **Validate and tune** | 20-spot check done; weights/buffers tuned; `docs/validation.md` written | 2 h | Not Started |
 | M8 | **Ship** | Deployed; range requests confirmed on host; README; repo zip; submission form | 2 h | Not Started |

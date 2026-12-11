@@ -1,3 +1,5 @@
+import type { DroneClass } from "../lib/flyability";
+import { DroneClassToggle } from "./DroneClassToggle";
 import styles from "./TopBar.module.css";
 
 export type TierFilter = "all" | "great" | "ok" | "club" | "nofly";
@@ -8,6 +10,12 @@ interface TopBarProps {
   filter: TierFilter;
   onFilterChange: (filter: TierFilter) => void;
   counts: Record<TierFilter, number>;
+  droneClass: DroneClass;
+  onDroneClassChange: (cls: DroneClass) => void;
+  flyableNow: boolean;
+  onFlyableNowChange: (enabled: boolean) => void;
+  windLoading: boolean;
+  windUnavailable: boolean;
 }
 
 const FILTERS: { id: TierFilter; label: string }[] = [
@@ -24,6 +32,12 @@ export function TopBar({
   filter,
   onFilterChange,
   counts,
+  droneClass,
+  onDroneClassChange,
+  flyableNow,
+  onFlyableNowChange,
+  windLoading,
+  windUnavailable,
 }: TopBarProps) {
   return (
     <header className={styles.bar}>
@@ -38,6 +52,24 @@ export function TopBar({
       </div>
 
       <div className={styles.controls}>
+        <DroneClassToggle value={droneClass} onChange={onDroneClassChange} />
+
+        <button
+          type="button"
+          className={`${styles.flyNowBtn} ${flyableNow ? styles.flyNowActive : ""}`}
+          aria-pressed={flyableNow}
+          disabled={windUnavailable}
+          title={
+            windUnavailable
+              ? "Wind unavailable — static scores shown without live wind"
+              : "Hide no-fly spots and sites currently too windy for your drone class"
+          }
+          onClick={() => onFlyableNowChange(!flyableNow)}
+        >
+          <span aria-hidden="true">{windLoading ? "◌" : "≈"}</span>
+          <span>{windLoading ? "Checking wind…" : "Flyable now"}</span>
+        </button>
+
         <input
           type="search"
           className={styles.search}
@@ -46,6 +78,7 @@ export function TopBar({
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
         />
+
         <nav className={styles.pills} aria-label="Filter spots by rating">
           {FILTERS.map((f) => (
             <button

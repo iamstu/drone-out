@@ -75,6 +75,27 @@
   font-weight: 600;
 }
 
+.windChip {
+  padding: 0.05rem 0.4rem;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.wind_good {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.wind_marginal {
+  background: #fef3c7;
+  color: #78350f;
+}
+
+.wind_nofly {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
 .reason {
   margin: 0.1rem 0 0;
   font-size: 0.8rem;
