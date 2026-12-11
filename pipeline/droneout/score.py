@@ -14,7 +14,7 @@ from droneout.config import (
     TIER_GREAT_MIN,
     TIER_OK_MIN,
 )
-from droneout.schema import Amenities, SpotKind, Subscores, Tier
+from droneout.schema import Amenities, NearbyPlace, SpotKind, Subscores, Tier
 
 RESPECTFUL_CATEGORIES = frozenset(
     {
@@ -121,6 +121,7 @@ class SpotFeatures:
     slope_p90_deg: float = 0.0
     elev_m: float = 0.0
     amenities: Amenities = field(default_factory=Amenities)
+    nearby_places: list[NearbyPlace] = field(default_factory=list)
     source_ids: list[str] = field(default_factory=list)
 
     @property

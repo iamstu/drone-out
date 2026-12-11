@@ -1,6 +1,7 @@
 import {
   DRONE_CLASS_META,
   evaluateHourFlyability,
+  findBestFlightWindow,
   type DroneClass,
   type WindStatus,
 } from "../lib/flyability";
@@ -27,7 +28,7 @@ const STATUS_SYMBOL: Record<WindStatus, string> = {
   nofly: "✕",
 };
 
-function formatHour(ms: number, index: number): string {
+function formatHour(ms: number, index?: number): string {
   if (index === 0) return "Now";
   return new Date(ms).toLocaleTimeString([], {
     hour: "numeric",
@@ -70,6 +71,8 @@ export function WindStrip({
 
   const nowHour = forecast.hours[0]!;
   const nowEval = evaluateHourFlyability(nowHour, droneClass);
+  const bestWindow = findBestFlightWindow(forecast.hours, droneClass);
+  const stripHours = forecast.hours.slice(0, 6);
 
   return (
     <div className={styles.box}>
@@ -87,6 +90,21 @@ export function WindStrip({
         </span>
       </div>
 
+      <div className={styles.bestWindow}>
+        {bestWindow ? (
+          <span>
+            <strong>Best daylight window (12h):</strong>{" "}
+            {bestWindow.isNow ? "Now" : formatHour(bestWindow.startMs)}–
+            {formatHour(bestWindow.endMs)} · gusts ≤ {bestWindow.maxGustMph} mph
+          </span>
+        ) : (
+          <span>
+            <strong>Next 12h:</strong> No calm daylight window for{" "}
+            {classMeta.label}
+          </span>
+        )}
+      </div>
+
       {nowEval.alerts.length > 0 && (
         <ul className={styles.alerts}>
           {nowEval.alerts.map((a, i) => (
@@ -95,8 +113,12 @@ export function WindStrip({
         </ul>
       )}
 
-      <div className={styles.strip} role="list" aria-label="6-hour wind forecast">
-        {forecast.hours.map((h, i) => {
+      <div
+        className={styles.strip}
+        role="list"
+        aria-label="6-hour wind forecast"
+      >
+        {stripHours.map((h, i) => {
           const ev = evaluateHourFlyability(h, droneClass);
           return (
             <div key={h.timeMs} className={styles.slot} role="listitem">
@@ -106,8 +128,7 @@ export function WindStrip({
                 <small> mph</small>
               </span>
               <span className={styles.sub}>
-                {h.dirCompass ?? "–"} ·{" "}
-                {h.tempF !== null ? `${h.tempF}°` : "–"}
+                {h.dirCompass ?? "–"} · {h.tempF !== null ? `${h.tempF}°` : "–"}
               </span>
               <span className={styles.precip}>
                 {h.precipPct !== null ? `${h.precipPct}% rain` : ""}

@@ -21,6 +21,8 @@ from droneout.config import (
     HARD_NO_NAME_KEYWORDS,
     HARD_NO_PLACE_BUFFERS_M,
     METRIC_CRS,
+    NEARBY_PLACE_CATEGORIES,
+    NEARBY_PLACE_MIN_CONFIDENCE,
     OVERTURE_RELEASE,
     OVERTURE_S3_PREFIX,
     RAW_DIR,
@@ -44,6 +46,7 @@ REQUIRED_TABLES = (
     "water",
     "roads",
     "places_sensitive",
+    "places_nearby",
     "park_names",
 )
 OPTIONAL_TABLES = ("helipads",)
@@ -245,11 +248,12 @@ def fetch_overture(*, force: bool = False) -> dict[str, int]:
             )
         )
 
-        # 7. places/place -> places_sensitive, park_names
+        # 7. places/place -> places_sensitive, places_nearby, park_names
         log.info("Fetching places/place...")
         sensitive_cats = list(HARD_NO_PLACE_BUFFERS_M.keys()) + list(
             SOFT_SENSITIVE_PLACE_CATEGORIES
         )
+        nearby_cats = list(NEARBY_PLACE_CATEGORIES.keys())
         kw_clauses = " OR ".join(
             f"src.taxonomy.primary ILIKE '%{kw}%' OR src.names.primary ILIKE '%{kw}%'"
             for kw in HARD_NO_NAME_KEYWORDS
@@ -262,7 +266,8 @@ def fetch_overture(*, force: bool = False) -> dict[str, int]:
                 "src.id, src.names.primary AS name, src.basic_category, "
                 "src.taxonomy.primary AS taxonomy_primary, src.confidence, "
                 "src.operating_status, src.geometry",
-                f"src.basic_category IN ({_sql_in(sensitive_cats + ['park'])}) OR ({kw_clauses})",
+                f"src.basic_category IN ({_sql_in(sensitive_cats + nearby_cats + ['park'])}) "
+                f"OR ({kw_clauses})",
             )
         )
         kw_local = " OR ".join(
@@ -274,6 +279,21 @@ def fetch_overture(*, force: bool = False) -> dict[str, int]:
             CREATE OR REPLACE TABLE places_sensitive AS
             SELECT * FROM _stg_places
             WHERE basic_category IN ({_sql_in(sensitive_cats)}) OR ({kw_local})
+            """
+        )
+        con.execute(
+            f"""
+            CREATE OR REPLACE TABLE places_nearby AS
+            SELECT id, name, basic_category, confidence, geometry
+            FROM _stg_places
+            WHERE basic_category IN ({_sql_in(nearby_cats)})
+              AND confidence >= {NEARBY_PLACE_MIN_CONFIDENCE}
+              AND operating_status = 'open'
+              AND name IS NOT NULL
+              AND name NOT ILIKE '%ATM%'
+              AND name NOT ILIKE '%Bank%'
+              AND name NOT ILIKE '%School%'
+              AND name NOT ILIKE '%LLC%'
             """
         )
         con.execute(

@@ -27,11 +27,14 @@ from droneout.config import (
     HARD_NO_NAME_KEYWORDS,
     HARD_NO_PLACE_BUFFERS_M,
     METRIC_CRS,
+    NEARBY_PLACE_CATEGORIES,
+    NEARBY_PLACE_MAX_COUNT,
+    NEARBY_PLACE_RADIUS_M,
     SOFT_SENSITIVE_PLACE_CATEGORIES,
 )
 from droneout.db import connect, table_exists
 from droneout.fetch_dem import DEM_UTM_PATH, NODATA_VAL, SLOPE_UTM_PATH
-from droneout.schema import Amenities
+from droneout.schema import Amenities, NearbyPlace
 from droneout.score import HardNoSite, SpotFeatures, estimate_building_height
 
 log = logging.getLogger(__name__)
@@ -233,6 +236,15 @@ def compute_all_features() -> int:
             "SELECT name, basic_category, taxonomy_primary, operating_status, "
             "ST_AsWKB(geometry) AS geometry FROM places_sensitive",
         )
+        nearby_places_gdf = (
+            _read_gdf(
+                con,
+                "SELECT name, basic_category, ST_AsWKB(geometry) AS geometry FROM places_nearby "
+                "WHERE name NOT ILIKE '%School%' AND name NOT ILIKE '%LLC%'",
+            )
+            if table_exists(con, "places_nearby")
+            else gpd.GeoDataFrame(geometry=[], crs=METRIC_CRS)
+        )
         faa_grid_gdf = _read_gdf(
             con, "SELECT CEILING, APT1_NAME, ST_AsWKB(geom) AS geometry FROM faa_uas_grid"
         )
@@ -367,6 +379,18 @@ def compute_all_features() -> int:
 
         hard_poi_tree = STRtree([p[0] for p in hard_pois]) if hard_pois else None
         soft_poi_tree = STRtree([p[0] for p in soft_pois]) if soft_pois else None
+
+        # Nearby post-flight places (open cafés, restaurants, breweries, hobby shops)
+        nearby_items: list[tuple[BaseGeometry, str, str]] = []
+        for row in nearby_places_gdf.itertuples(index=False):
+            g = row.geometry
+            nm = _clean_str(row.name)
+            cat = _clean_str(row.basic_category) or ""
+            label = NEARBY_PLACE_CATEGORIES.get(cat)
+            if g is None or g.is_empty or not nm or not label:
+                continue
+            nearby_items.append((g, nm, label))
+        nearby_tree = STRtree([n[0] for n in nearby_items]) if nearby_items else None
 
         # Protected polygons
         prot_geoms = protected_gdf.geometry.tolist()
@@ -583,6 +607,30 @@ def compute_all_features() -> int:
                     parking=int(round(p_d)) if p_d is not None else None,
                 )
 
+                # Up to 3 nearest unique-named post-flight places within 600 m
+                nearby_found: list[NearbyPlace] = []
+                if nearby_tree is not None:
+                    cand_nearby: list[tuple[float, str, str]] = []
+                    for nidx in nearby_tree.query(
+                        pt.buffer(NEARBY_PLACE_RADIUS_M), predicate="intersects"
+                    ):
+                        ng, nname, nlabel = nearby_items[int(nidx)]
+                        d = float(pt.distance(ng))
+                        if d <= NEARBY_PLACE_RADIUS_M:
+                            cand_nearby.append((d, nname, nlabel))
+                    cand_nearby.sort(key=lambda item: item[0])
+                    seen_names: set[str] = set()
+                    for d, nname, nlabel in cand_nearby:
+                        key = nname.lower()
+                        if key in seen_names:
+                            continue
+                        seen_names.add(key)
+                        nearby_found.append(
+                            NearbyPlace(name=nname, category=nlabel, distanceM=int(round(d)))
+                        )
+                        if len(nearby_found) >= NEARBY_PLACE_MAX_COUNT:
+                            break
+
                 features_out.append(
                     SpotFeatures(
                         spot_id=sp["spot_id"],
@@ -613,6 +661,7 @@ def compute_all_features() -> int:
                         slope_p90_deg=slope_p90,
                         elev_m=elev_m,
                         amenities=amenities,
+                        nearby_places=nearby_found,
                         source_ids=sp["source_ids"],
                     )
                 )
@@ -624,6 +673,7 @@ def compute_all_features() -> int:
         for feat in features_out:
             d = dataclasses.asdict(feat)
             d["amenities"] = feat.amenities.model_dump()
+            d["nearby_places"] = [np_item.model_dump() for np_item in feat.nearby_places]
             rows_to_insert.append((feat.spot_id, json.dumps(d)))
         con.executemany("INSERT INTO spot_features VALUES (?, ?)", rows_to_insert)
 

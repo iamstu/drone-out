@@ -19,6 +19,13 @@ interface SpotSheetProps {
   distanceM: number | null;
 }
 
+const ISSUE_PRESETS = [
+  "Local 'No Drones' sign posted",
+  "Locked gate or private access",
+  "New construction or overhead wire",
+  "Heavy crowds / active event",
+] as const;
+
 export function SpotSheet({
   spot,
   onClose,
@@ -30,6 +37,11 @@ export function SpotSheet({
   distanceM,
 }: SpotSheetProps) {
   const [copied, setCopied] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [issueReason, setIssueReason] = useState<string>(ISSUE_PRESETS[0]);
+  const [issueNote, setIssueNote] = useState("");
+  const [reportCopied, setReportCopied] = useState(false);
+
   const p = spot.properties;
   const [lon, lat] = spot.geometry.coordinates;
   const meta = TIER_META[p.tier];
@@ -47,6 +59,37 @@ export function SpotSheet({
   if (typeof p.amenities.parking === "number") {
     amenitiesList.push({ label: "Parking", dist: p.amenities.parking });
   }
+
+  const nearbyPlaces = p.nearbyPlaces ?? [];
+
+  const handleCopyReport = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const fullNote = issueNote.trim()
+      ? `${issueReason}: ${issueNote.trim()}`
+      : issueReason;
+    const overrideEntry = {
+      spot_id: p.id,
+      force_nofly:
+        issueReason.includes("No Drones") || issueReason.includes("Locked"),
+      note: fullNote,
+      reported_at: today,
+    };
+    const text = [
+      `Drone Out Spot Report`,
+      `Spot: ${p.name} (${p.id})`,
+      `Coords: ${lat.toFixed(5)}, ${lon.toFixed(5)}`,
+      `Issue: ${fullNote}`,
+      ``,
+      `pipeline/overrides.json snippet:`,
+      JSON.stringify(overrideEntry, null, 2),
+    ].join("\n");
+
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(text);
+      setReportCopied(true);
+      setTimeout(() => setReportCopied(false), 2000);
+    }
+  };
 
   return (
     <article className={styles.sheet} aria-label={`Details for ${p.name}`}>
@@ -182,6 +225,22 @@ export function SpotSheet({
         </section>
       )}
 
+      {nearbyPlaces.length > 0 && (
+        <section className={styles.section}>
+          <h3 className={styles.heading}>Nearby after your flight</h3>
+          <ul className={styles.placesList}>
+            {nearbyPlaces.map((pl) => (
+              <li key={`${pl.name}-${pl.distanceM}`} className={styles.placeRow}>
+                <span className={styles.placeName}>{pl.name}</span>
+                <span className={styles.placeMeta}>
+                  {pl.category} · {formatDistanceM(pl.distanceM)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className={styles.actions}>
         <a
           className={styles.primaryBtn}
@@ -213,6 +272,59 @@ export function SpotSheet({
           B4UFLY ↗
         </a>
       </div>
+
+      <section className={styles.reportBox}>
+        <button
+          type="button"
+          className={styles.reportToggle}
+          aria-expanded={reportOpen}
+          onClick={() => setReportOpen((o) => !o)}
+        >
+          {reportOpen ? "Hide issue report ▴" : "Spot outdated? Report an issue ▾"}
+        </button>
+
+        {reportOpen && (
+          <div className={styles.reportBody}>
+            <p className={styles.reportHint}>
+              Saw a new “No Drones” sign, locked gate, or construction? Copy a
+              ground-truth report to add to <code>pipeline/overrides.json</code>.
+            </p>
+            <label className={styles.reportLabel}>
+              Issue type
+              <select
+                className={styles.reportSelect}
+                value={issueReason}
+                onChange={(e) => setIssueReason(e.target.value)}
+              >
+                {ISSUE_PRESETS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={styles.reportLabel}>
+              Details (optional)
+              <input
+                type="text"
+                className={styles.reportInput}
+                placeholder="e.g. Fence up on south field through June"
+                value={issueNote}
+                onChange={(e) => setIssueNote(e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className={styles.reportBtn}
+              onClick={handleCopyReport}
+            >
+              {reportCopied
+                ? "Report & override JSON copied ✓"
+                : "Copy ground-truth report"}
+            </button>
+          </div>
+        )}
+      </section>
 
       <p className={styles.disclaimer}>
         Suitability estimate only — not legal flight permission. Always check

@@ -31,9 +31,11 @@ from droneout.config import (
     WEB_DATA_DIR,
 )
 from droneout.db import connect, table_exists
+from droneout.overrides import apply_override, load_overrides
 from droneout.reasons import build_reasons
 from droneout.schema import (
     Amenities,
+    NearbyPlace,
     NwsGrid,
     PointGeometry,
     SpotFeature,
@@ -113,6 +115,7 @@ def _reconstruct_features(payload: dict[str, Any]) -> SpotFeatures:
         slope_p90_deg=float(payload.get("slope_p90_deg", 0.0)),
         elev_m=float(payload.get("elev_m", 0.0)),
         amenities=Amenities(**payload.get("amenities", {})),
+        nearby_places=[NearbyPlace(**item) for item in payload.get("nearby_places", [])],
         source_ids=list(payload.get("source_ids", [])),
     )
 
@@ -217,6 +220,10 @@ def export_all() -> dict[str, Any]:
                 raise RuntimeError(f"Duplicate spot_id detected during export: {sid}")
             seen_ids.add(sid)
 
+        overrides = load_overrides()
+        if overrides:
+            log.info("Loaded %d ground-truth spot override(s)", len(overrides))
+
         spot_features: list[SpotFeature] = []
         tier_counts: Counter[str] = Counter()
 
@@ -224,7 +231,6 @@ def export_all() -> dict[str, Any]:
             feat = _reconstruct_features(json.loads(payload_str))
             res = score_spot(feat)
             reasons = build_reasons(feat, res)
-            tier_counts[res.tier] += 1
 
             props = SpotProps(
                 id=feat.spot_id,
@@ -249,9 +255,14 @@ def export_all() -> dict[str, Any]:
                 slopeP90Deg=feat.slope_p90_deg,
                 elevM=feat.elev_m,
                 amenities=feat.amenities,
+                nearbyPlaces=feat.nearby_places,
                 nwsGrid=NwsGrid(office=str(office), x=int(gx), y=int(gy)),
                 sourceIds=feat.source_ids,
             )
+            if props.id in overrides:
+                props = apply_override(props, overrides[props.id])
+
+            tier_counts[props.tier] += 1
             spot_features.append(
                 SpotFeature(
                     geometry=PointGeometry(coordinates=[feat.lon, feat.lat]),

@@ -47,11 +47,12 @@ web/ (Static React + TypeScript + MapLibre GL JS)
 | Trees & wooded areas | **Overture** `base/land` | 5–6 m exclusion buffer + tree density + under-mapped warning |
 | Power lines, towers, comm towers, substations, amenities | **Overture** `base/infrastructure` | 10–50 m exclusion buffers, critical-utility hard-no, restrooms/water/parking |
 | Roads, rail, trails, water | **Overture** `transportation` & `base/water` | 3–30 m exclusion buffers + fallback area naming |
-| Sensitive POIs (cemeteries, memorials, churches, museums, gov/emergency/prisons/zoos) | **Overture** `places` | 50–100 m hard-no buffers & privacy penalties |
+| Sensitive & nearby POIs | **Overture** `places` | 50–100 m hard-no buffers (cemeteries, memorials, churches, museums, gov/emergency/prisons/zoos), privacy penalties, and up to 3 nearest open cafés/restaurants/breweries/hobby shops (`<=600 m`, `confidence >= 0.85`) |
 | Vector basemap + toggleable Obstacles layer | **Overture** PMTiles | Daylight basemap + height-colored buildings, power lines, trees |
 | Airspace ceilings, stadium TFR, RC club fields | FAA UAS Data Delivery System | `0–400 ft` LAANC grids, Canvas Stadium 3/3.5 NM warning, club fields |
 | Terrain slope & elevation | USGS 3DEP 1/3 arc-second (~10 m) | `>10°` launch-slope hard-no & flatness subscore |
-| Live 6-hour wind, gusts, temp & rain | NOAA / NWS (`api.weather.gov`) | Client-side flyability for Mini (`<15/20 mph`) & Standard (`<18/24 mph`) |
+| Live 12-hour wind, gusts, temp & rain | NOAA / NWS (`api.weather.gov`) | Client-side flyability for Mini (`<15/20 mph`) & Standard (`<18/24 mph`), 6-hour strip, and **Best daylight window (12h)** |
+| Ground-truth pilot overrides | `pipeline/overrides.json` | Zero-backend `"Report an issue"` flow in `SpotSheet` that generates an override snippet to flip a spot to `nofly` or attach a verified note on the next build |
 
 ### Scoring Model (0–100, Transparent in UI)
 Every weight lives in [pipeline/droneout/config.py](pipeline/droneout/config.py) and is displayed in the app's **About** modal:
@@ -98,7 +99,7 @@ make setup
 make dev
 # -> http://localhost:5173
 
-# 3. Run all tests (28 pytest + 12 vitest) and linters (ruff, eslint, tsc)
+# 3. Run all tests (31 pytest + 14 vitest) and linters (ruff, eslint, tsc)
 make lint test
 
 # 4. Re-run the full offline data pipeline from Overture S3, FAA ArcGIS, USGS DEM, and NWS
@@ -116,10 +117,9 @@ Schema single source of truth: `pipeline/droneout/schema.py` generates `web/src/
 ---
 
 ## What I'd Do Next
-1. **"Best time to fly today":** Scan the hourly NWS forecast we already fetch to highlight the calmest 2-hour window for each spot.
-2. **Nearby post-flight spots:** Surface nearby open cafés/restaurants/hobby shops from Overture `places` (strictly filtered to `confidence >= 0.85` and `operating_status = 'open'`).
-3. **"Report a spot issue" + `overrides.json`:** Zero-backend ground-truth feedback loop so locked gates or new park signage can immediately flip a spot on the next build.
-4. **Monthly GitHub Actions refresh:** Poll Overture's STAC catalog monthly, rerun `make data`, and open a PR for automatic static redeployment.
+1. **Monthly GitHub Actions refresh:** Poll Overture's STAC catalog monthly, rerun `make data`, and open a PR for automatic static redeployment.
+2. **Multi-city switcher:** Add a second city config (e.g., Leander, TX or Denver, CO) using the existing parameterized pipeline.
+3. **Playwright E2E smoke test:** Automated browser verification of map render, spot selection, and mocked NWS fallback on every PR.
 
 ---
 

@@ -47,6 +47,35 @@
       "title": "Amenities",
       "type": "object"
     },
+    "NearbyPlace": {
+      "additionalProperties": false,
+      "description": "High-confidence open Overture Place within 600 m for post-flight stops.",
+      "properties": {
+        "name": {
+          "description": "Place primary name from Overture Places.",
+          "title": "Name",
+          "type": "string"
+        },
+        "category": {
+          "description": "Human-readable category label (e.g. Coffee shop, Brewery).",
+          "title": "Category",
+          "type": "string"
+        },
+        "distanceM": {
+          "description": "Straight-line distance from launch point in meters.",
+          "minimum": 0,
+          "title": "Distancem",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "category",
+        "distanceM"
+      ],
+      "title": "NearbyPlace",
+      "type": "object"
+    },
     "NwsGrid": {
       "additionalProperties": false,
       "description": "Pre-resolved NOAA/NWS grid cell from api.weather.gov/points; queried live in browser.",
@@ -328,6 +357,14 @@
         "amenities": {
           "$ref": "#/$defs/Amenities",
           "description": "Nearest mapped restroom, water, and parking distances."
+        },
+        "nearbyPlaces": {
+          "description": "Up to 3 nearest open caf\u00e9s, restaurants, breweries, or hobby shops <=600 m.",
+          "items": {
+            "$ref": "#/$defs/NearbyPlace"
+          },
+          "title": "Nearbyplaces",
+          "type": "array"
         },
         "nwsGrid": {
           "$ref": "#/$defs/NwsGrid",

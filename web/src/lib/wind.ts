@@ -44,7 +44,7 @@ const MS_TO_MPH = 2.23694;
 const CACHE_TTL_MS = 15 * 60 * 1000; // NWS grid forecasts update ~hourly; 15m avoids repeat hits
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_CONCURRENCY = 4; // Stay polite to public api.weather.gov rate limits
-const STORAGE_PREFIX = "droneout:nws:v1:";
+const STORAGE_PREFIX = "droneout:nws:v2:"; // v2 stores 12h slots for best-window scanning
 
 const COMPASS_8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
 
@@ -125,7 +125,7 @@ export function parseNwsGridForecast(
   key: string,
   payload: NwsGridpointResponse,
   nowMs = Date.now(),
-  hourCount = 6,
+  hourCount = 12,
 ): GridForecast {
   const startMs = floorToHourMs(nowMs);
   const slotMs = Array.from(

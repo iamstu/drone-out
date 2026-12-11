@@ -143,6 +143,22 @@ export type Water = number | null;
  */
 export type Parking = number | null;
 /**
+ * Place primary name from Overture Places.
+ */
+export type Name1 = string;
+/**
+ * Human-readable category label (e.g. Coffee shop, Brewery).
+ */
+export type Category = string;
+/**
+ * Straight-line distance from launch point in meters.
+ */
+export type Distancem = number;
+/**
+ * Up to 3 nearest open cafés, restaurants, breweries, or hobby shops <=600 m.
+ */
+export type Nearbyplaces = NearbyPlace[];
+/**
  * NWS Weather Forecast Office code (e.g. BOU for Boulder/FoCo).
  */
 export type Office = string;
@@ -199,6 +215,7 @@ export interface SpotProps {
   slopeP90Deg: Slopep90Deg;
   elevM: Elevm;
   amenities: Amenities;
+  nearbyPlaces?: Nearbyplaces;
   nwsGrid: NwsGrid;
   sourceIds: Sourceids;
 }
@@ -226,6 +243,14 @@ export interface Amenities {
   toilet?: Toilet;
   water?: Water;
   parking?: Parking;
+}
+/**
+ * High-confidence open Overture Place within 600 m for post-flight stops.
+ */
+export interface NearbyPlace {
+  name: Name1;
+  category: Category;
+  distanceM: Distancem;
 }
 /**
  * NWS forecast grid cell used for live browser wind fetches.

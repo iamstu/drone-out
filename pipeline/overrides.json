@@ -1,0 +1,4 @@
+{
+  "description": "Verified ground-truth spot overrides submitted by pilots (locked gates, new local no-drone signs, construction). Applied during `droneout.export`.",
+  "overrides": []
+}

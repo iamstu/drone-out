@@ -13,6 +13,7 @@ RAW_DIR = DATA_DIR / "raw"
 WORK_DIR = DATA_DIR / "work"
 WEB_DATA_DIR = REPO_ROOT / "web" / "public" / "data"
 DUCKDB_PATH = WORK_DIR / "droneout.ddb"
+OVERRIDES_PATH = PIPELINE_DIR / "overrides.json"
 
 # Pinned Overture Maps release
 OVERTURE_RELEASE = "2026-11-18.0"
@@ -114,3 +115,16 @@ SOFT_SENSITIVE_PLACE_CATEGORIES: tuple[str, ...] = (
     "high_school",
     "hospital",
 )
+
+# Nearby post-flight spots from Overture Places (strict confidence/open filter to avoid POI noise)
+NEARBY_PLACE_CATEGORIES: dict[str, str] = {
+    "coffee_shop": "Coffee shop",
+    "cafe": "Café",
+    "restaurant": "Restaurant",
+    "casual_eatery": "Eatery",
+    "brewery": "Brewery",
+    "arts_crafts_and_hobby_store": "Hobby shop",
+}
+NEARBY_PLACE_MIN_CONFIDENCE = 0.85  # Filters low-confidence & miscategorized Overture POIs
+NEARBY_PLACE_RADIUS_M = 600.0  # ~7-minute walk from launch spot
+NEARBY_PLACE_MAX_COUNT = 3

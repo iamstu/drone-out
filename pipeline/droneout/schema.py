@@ -78,6 +78,16 @@ class Amenities(BaseModel):
     parking: int | None = Field(default=None, description="Meters to nearest mapped parking area.")
 
 
+class NearbyPlace(BaseModel):
+    """High-confidence open Overture Place within 600 m for post-flight stops."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(description="Place primary name from Overture Places.")
+    category: str = Field(description="Human-readable category label (e.g. Coffee shop, Brewery).")
+    distanceM: int = Field(ge=0, description="Straight-line distance from launch point in meters.")
+
+
 class NwsGrid(BaseModel):
     """Pre-resolved NOAA/NWS grid cell from api.weather.gov/points; queried live in browser."""
 
@@ -158,6 +168,10 @@ class SpotProps(BaseModel):
     elevM: float = Field(description="Ground elevation (m) at launch point from USGS 3DEP DEM.")
     amenities: Amenities = Field(
         description="Nearest mapped restroom, water, and parking distances."
+    )
+    nearbyPlaces: list[NearbyPlace] = Field(
+        default_factory=list,
+        description="Up to 3 nearest open cafés, restaurants, breweries, or hobby shops <=600 m.",
     )
     nwsGrid: NwsGrid = Field(
         description="NWS forecast grid cell used for live browser wind fetches."
