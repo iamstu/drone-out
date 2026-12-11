@@ -321,17 +321,41 @@ def build_candidates() -> dict[str, int]:
             "SELECT name, ST_AsWKB(geometry) AS geometry FROM park_names WHERE name IS NOT NULL",
         )
 
-        # Keep only polygon geometries from candidates_raw
-        cand_polys: list[Polygon] = []
-        cand_meta: list[tuple[str, str | None, str, str | None, float]] = []
+        # Keep genuine public recreation land (parks, athletic pitches, rec grounds).
+        # Exclude agricultural meadows (typically private pasture) and standalone
+        # managed/grass parcels (HOA lawns, roadside strips, corporate campuses),
+        # while retaining managed/grass polygons that directly touch a park/pitch/rec ground.
+        rec_classes = {"park", "pitch", "recreation_ground"}
+        rec_polys: list[Polygon] = []
+        rec_meta: list[tuple[str, str | None, str, str | None, float]] = []
+        grass_polys: list[Polygon] = []
+        grass_meta: list[tuple[str, str | None, str, str | None, float]] = []
         for row in cand_gdf.itertuples(index=False):
+            cls = _clean_str(row.cls) or ""
             for p in extract_polygons(row.geometry):
-                cand_polys.append(p)
-                cand_meta.append(
-                    (row.id, _clean_str(row.name), row.cls, _clean_str(row.surface), p.area)
-                )
+                meta = (row.id, _clean_str(row.name), cls, _clean_str(row.surface), p.area)
+                if cls in rec_classes:
+                    rec_polys.append(p)
+                    rec_meta.append(meta)
+                elif cls == "grass":
+                    grass_polys.append(p)
+                    grass_meta.append(meta)
 
-        log.info("Dissolving %d raw candidate polygons...", len(cand_polys))
+        cand_polys = list(rec_polys)
+        cand_meta = list(rec_meta)
+        if rec_polys and grass_polys:
+            rec_tree = STRtree(rec_polys)
+            for gp, gm in zip(grass_polys, grass_meta, strict=True):
+                if len(rec_tree.query(gp, predicate="intersects")) > 0:
+                    cand_polys.append(gp)
+                    cand_meta.append(gm)
+
+        log.info(
+            "Dissolving %d public recreation polygons (%d core + %d adjacent lawns)...",
+            len(cand_polys),
+            len(rec_polys),
+            len(cand_polys) - len(rec_polys),
+        )
         dissolved_polys = extract_polygons(unary_union(cand_polys))
         log.info("  -> %d connected candidate areas", len(dissolved_polys))
 

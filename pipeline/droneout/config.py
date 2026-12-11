@@ -89,11 +89,12 @@ HARD_NO_PLACE_BUFFERS_M: dict[str, float] = {
     "police_station": 50.0,
     "fire_station": 50.0,
     # Security / restricted / wildlife / critical infrastructure
+    # Note: Overture `public_utility` is excluded because it mostly contains junk/dumpster services;
+    # real substations & power plants are enforced via Overture `infrastructure`.
     "jail_or_prison": 100.0,
     "military_site": 100.0,
     "military_base": 100.0,
     "zoo": 100.0,
-    "public_utility": 75.0,
     "water_utility_provider": 75.0,
     "electric_utility_provider": 75.0,
     "natural_gas_utility_provider": 75.0,

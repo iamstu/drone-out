@@ -30,7 +30,7 @@ class Subscores(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    open: float = Field(ge=0.0, le=1.0, description="Clear launch radius scaled over 12–60 m.")
+    open: float = Field(ge=0.0, le=1.0, description="Clear launch radius scaled over 12–65 m.")
     trees: float = Field(
         ge=0.0, le=1.0, description="Tree clearance within 50 m (0 at >=25 mapped trees)."
     )

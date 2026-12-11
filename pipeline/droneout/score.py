@@ -217,7 +217,7 @@ def evaluate_hard_no(f: SpotFeatures) -> list[str]:
             )
 
     if f.slope_p90_deg > MAX_LAUNCH_SLOPE_DEG:
-        reasons.append(f"Ground too steep to launch (≈{f.slope_p90_deg:.0f}°).")
+        reasons.append(f"Ground too steep to launch (≈{f.slope_p90_deg:.1f}°).")
 
     return reasons
 
@@ -225,8 +225,9 @@ def evaluate_hard_no(f: SpotFeatures) -> list[str]:
 def compute_subscores(f: SpotFeatures) -> Subscores:
     """Compute clamped 0–1 subscores for every weighted factor in config.SCORE_WEIGHTS."""
     # Linear ramps between practical minimum and "as good as it gets" saturation points
-    open_s = clamp01((f.clear_radius_m - 12.0) / (60.0 - 12.0))  # 120 m diameter saturates at 1.0
-    trees_s = clamp01(1.0 - f.n_trees_50m / 25.0)  # >=25 trees within 50 m = dense canopy (0.0)
+    open_s = clamp01((f.clear_radius_m - 12.0) / (65.0 - 12.0))  # 130 m diameter saturates at 1.0
+    # Missing data != clear: cap unmapped tree areas at cautious neutral (0.6) instead of 1.0
+    trees_s = 0.6 if f.trees_under_mapped else clamp01(1.0 - f.n_trees_50m / 25.0)
 
     line_s = (
         1.0

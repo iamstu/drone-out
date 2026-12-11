@@ -204,6 +204,10 @@ def compute_all_features() -> int:
             "SELECT spot_id, name, clear_radius_m, open_area_m2, dominant_class, surface, "
             "source_ids, ST_AsWKB(launch_geom) AS geometry FROM spots_geom",
         )
+        cand_raw_gdf = _read_gdf(
+            con,
+            "SELECT class AS cls, surface, ST_AsWKB(geometry) AS geometry FROM candidates_raw",
+        )
         bldg_gdf = _read_gdf(
             con, "SELECT height, num_floors, ST_AsWKB(geometry) AS geometry FROM buildings"
         )
@@ -383,10 +387,36 @@ def compute_all_features() -> int:
             _clean_str(r.NAME) or "Stadium" for r in faa_stadium_gdf.itertuples(index=False)
         ]
 
+        # Candidate raw polygons for exact launch-point surface lookup (avoids bleed from
+        # small paved courts/rinks inside large grassy parks)
+        cand_raw_items: list[tuple[BaseGeometry, str | None, str | None, float]] = [
+            (r.geometry, _clean_str(r.surface), _clean_str(r.cls), float(r.geometry.area))
+            for r in cand_raw_gdf.itertuples(index=False)
+            if r.geometry is not None and not r.geometry.is_empty
+        ]
+        cand_raw_tree = STRtree([c[0] for c in cand_raw_items]) if cand_raw_items else None
+
         # Build unified spot list: park launch spots + named protected spots + club fields
         raw_spots: list[dict[str, Any]] = []
         for row in spots_gdf.itertuples(index=False):
             pt = row.geometry
+            # Resolve surface at the exact launch point (prefer smallest containing polygon
+            # with explicit surface, else smallest containing polygon's class)
+            pt_surface: str | None = None
+            pt_cls: str | None = _clean_str(row.dominant_class)
+            if cand_raw_tree is not None:
+                hits = [
+                    cand_raw_items[int(idx)]
+                    for idx in cand_raw_tree.query(pt, predicate="intersects")
+                ]
+                hits.sort(key=lambda item: item[3])  # smallest (most specific) polygon first
+                for _, surf, _, _ in hits:
+                    if surf:
+                        pt_surface = surf
+                        break
+                if hits and hits[0][2]:
+                    pt_cls = hits[0][2]
+
             raw_spots.append(
                 {
                     "spot_id": str(row.spot_id),
@@ -394,8 +424,8 @@ def compute_all_features() -> int:
                     "kind": "park",
                     "clear_radius_m": float(row.clear_radius_m),
                     "open_area_m2": float(row.open_area_m2),
-                    "dominant_class": _clean_str(row.dominant_class),
-                    "surface": _infer_surface(row.surface, row.dominant_class),
+                    "dominant_class": pt_cls,
+                    "surface": _infer_surface(pt_surface, pt_cls),
                     "source_ids": json.loads(str(row.source_ids)),
                     "launch_pt": pt,
                     "circle_geom": pt.buffer(float(row.clear_radius_m)),

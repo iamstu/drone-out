@@ -22,7 +22,7 @@ def _base_spot(**overrides: object) -> SpotFeatures:
         "kind": "park",
         "lon": -105.08,
         "lat": 40.58,
-        "clear_radius_m": 60.0,
+        "clear_radius_m": 65.0,
         "open_area_m2": 20_000.0,
         "max_bldg_h_100m": 6.0,
         "bldg_h_estimated": False,
@@ -162,3 +162,10 @@ def test_nws_bucket_key_deduplicates_nearby_points() -> None:
     k3 = bucket_key(40.620, -105.081)
     assert k1 == k2
     assert k1 != k3
+
+
+def test_under_mapped_trees_do_not_receive_full_clear_score() -> None:
+    mapped = compute_subscores(_base_spot(n_trees_50m=0, trees_under_mapped=False))
+    unmapped = compute_subscores(_base_spot(n_trees_50m=0, trees_under_mapped=True))
+    assert mapped.trees == 1.0
+    assert unmapped.trees == 0.6

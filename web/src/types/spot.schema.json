@@ -371,7 +371,7 @@
       "description": "Normalized 0\u20131 factor scores from droneout.score; weighted by config.SCORE_WEIGHTS.",
       "properties": {
         "open": {
-          "description": "Clear launch radius scaled over 12\u201360 m.",
+          "description": "Clear launch radius scaled over 12\u201365 m.",
           "maximum": 1.0,
           "minimum": 0.0,
           "title": "Open",

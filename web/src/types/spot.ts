@@ -31,7 +31,7 @@ export type Tier = "great" | "ok" | "poor" | "nofly";
  */
 export type Score = number | null;
 /**
- * Clear launch radius scaled over 12–60 m.
+ * Clear launch radius scaled over 12–65 m.
  */
 export type Open = number;
 /**
