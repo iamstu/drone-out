@@ -144,10 +144,16 @@ def find_launch_points(
     return spots
 
 
-def make_spot_id(source_ids: list[str], launch_index: int) -> str:
-    """Create a stable, deterministic spot ID from parent Overture IDs and launch index."""
-    key = "|".join(sorted(set(source_ids))) + f"#{launch_index}"
-    digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:10]
+def make_spot_id(
+    source_ids: list[str],
+    launch_index: int,
+    launch_point: Point | None = None,
+) -> str:
+    """Create a stable, deterministic, unique spot ID."""
+    parts = [",".join(sorted(set(source_ids))), str(launch_index)]
+    if launch_point is not None:
+        parts.append(f"{round(launch_point.x)},{round(launch_point.y)}")
+    digest = hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()[:10]
     return f"foco-{digest}"
 
 
@@ -330,16 +336,12 @@ def build_candidates() -> dict[str, int]:
         log.info("  -> %d connected candidate areas", len(dissolved_polys))
 
         log.info("Buffering obstacles and building spatial index...")
-        obstacles = _buffer_obstacles(
-            avoid_gdf, bldg_gdf, tree_gdf, power_gdf, road_gdf, water_gdf
-        )
+        obstacles = _buffer_obstacles(avoid_gdf, bldg_gdf, tree_gdf, power_gdf, road_gdf, water_gdf)
         obs_tree = STRtree(obstacles)
         cand_tree = STRtree(cand_polys)
 
         park_names_list = [str(n) for n in park_places_gdf["name"].tolist()]
-        park_tree = (
-            STRtree(park_places_gdf.geometry.tolist()) if len(park_places_gdf) > 0 else None
-        )
+        park_tree = STRtree(park_places_gdf.geometry.tolist()) if len(park_places_gdf) > 0 else None
 
         named_roads = road_gdf[road_gdf["name"].notna()]
         road_names_list = [str(n) for n in named_roads["name"].tolist()]
@@ -403,7 +405,7 @@ def build_candidates() -> dict[str, int]:
             for idx, sp in enumerate(found):
                 spot_rows.append(
                     {
-                        "spot_id": make_spot_id(source_ids, idx),
+                        "spot_id": make_spot_id(source_ids, idx, sp.launch_point),
                         "name": name,
                         "clear_radius_m": sp.clear_radius_m,
                         "open_area_m2": sp.open_area_m2,
