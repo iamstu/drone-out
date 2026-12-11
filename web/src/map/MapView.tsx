@@ -201,7 +201,12 @@ export function MapView({
             "#dc2626",
             "#2563eb",
           ],
-          "line-opacity": 0.45,
+          "line-opacity": [
+            "case",
+            ["==", ["get", "ceilingFt"], 0],
+            0.55,
+            0.28,
+          ],
           "line-width": 1,
         },
       });

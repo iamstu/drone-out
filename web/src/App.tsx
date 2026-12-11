@@ -334,7 +334,7 @@ export function App() {
             />
             <LayerToggle layers={layers} onChange={setLayers} />
             <Onboarding />
-            <Legend />
+            <Legend layers={layers} />
           </section>
         </main>
       )}
