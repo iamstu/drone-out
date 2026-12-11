@@ -1,0 +1,425 @@
+{
+  "$defs": {
+    "Amenities": {
+      "additionalProperties": false,
+      "properties": {
+        "toilet": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Toilet"
+        },
+        "water": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Water"
+        },
+        "parking": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parking"
+        }
+      },
+      "title": "Amenities",
+      "type": "object"
+    },
+    "NwsGrid": {
+      "additionalProperties": false,
+      "properties": {
+        "office": {
+          "title": "Office",
+          "type": "string"
+        },
+        "x": {
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "title": "Y",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "office",
+        "x",
+        "y"
+      ],
+      "title": "NwsGrid",
+      "type": "object"
+    },
+    "PointGeometry": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "Point",
+          "default": "Point",
+          "title": "Type",
+          "type": "string"
+        },
+        "coordinates": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Coordinates",
+          "type": "array"
+        }
+      },
+      "required": [
+        "coordinates"
+      ],
+      "title": "PointGeometry",
+      "type": "object"
+    },
+    "Reason": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "good",
+            "warn",
+            "bad"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "text"
+      ],
+      "title": "Reason",
+      "type": "object"
+    },
+    "SpotFeature": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "Feature",
+          "default": "Feature",
+          "title": "Type",
+          "type": "string"
+        },
+        "geometry": {
+          "$ref": "#/$defs/PointGeometry"
+        },
+        "properties": {
+          "$ref": "#/$defs/SpotProps"
+        }
+      },
+      "required": [
+        "geometry",
+        "properties"
+      ],
+      "title": "SpotFeature",
+      "type": "object"
+    },
+    "SpotProps": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "park",
+            "club_field"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "tier": {
+          "enum": [
+            "great",
+            "ok",
+            "poor",
+            "nofly"
+          ],
+          "title": "Tier",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "subscores": {
+          "$ref": "#/$defs/Subscores"
+        },
+        "reasons": {
+          "items": {
+            "$ref": "#/$defs/Reason"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "clearRadiusM": {
+          "minimum": 0.0,
+          "title": "Clearradiusm",
+          "type": "number"
+        },
+        "maxBldgH100m": {
+          "minimum": 0.0,
+          "title": "Maxbldgh100M",
+          "type": "number"
+        },
+        "bldgHEstimated": {
+          "title": "Bldghestimated",
+          "type": "boolean"
+        },
+        "nTrees50m": {
+          "minimum": 0,
+          "title": "Ntrees50M",
+          "type": "integer"
+        },
+        "distPowerLineM": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Distpowerlinem"
+        },
+        "distTowerM": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Disttowerm"
+        },
+        "surface": {
+          "title": "Surface",
+          "type": "string"
+        },
+        "faaCeilingFt": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Faaceilingft"
+        },
+        "laancRequired": {
+          "title": "Laancrequired",
+          "type": "boolean"
+        },
+        "stadiumEventNm": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stadiumeventnm"
+        },
+        "slopeDeg": {
+          "minimum": 0.0,
+          "title": "Slopedeg",
+          "type": "number"
+        },
+        "slopeP90Deg": {
+          "minimum": 0.0,
+          "title": "Slopep90Deg",
+          "type": "number"
+        },
+        "elevM": {
+          "title": "Elevm",
+          "type": "number"
+        },
+        "amenities": {
+          "$ref": "#/$defs/Amenities"
+        },
+        "nwsGrid": {
+          "$ref": "#/$defs/NwsGrid"
+        },
+        "sourceIds": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sourceids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "tier",
+        "subscores",
+        "reasons",
+        "warnings",
+        "clearRadiusM",
+        "maxBldgH100m",
+        "bldgHEstimated",
+        "nTrees50m",
+        "surface",
+        "laancRequired",
+        "slopeDeg",
+        "slopeP90Deg",
+        "elevM",
+        "amenities",
+        "nwsGrid",
+        "sourceIds"
+      ],
+      "title": "SpotProps",
+      "type": "object"
+    },
+    "Subscores": {
+      "additionalProperties": false,
+      "properties": {
+        "open": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Open",
+          "type": "number"
+        },
+        "trees": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Trees",
+          "type": "number"
+        },
+        "power": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Power",
+          "type": "number"
+        },
+        "buildings": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Buildings",
+          "type": "number"
+        },
+        "people": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "People",
+          "type": "number"
+        },
+        "airspace": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Airspace",
+          "type": "number"
+        },
+        "slope": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Slope",
+          "type": "number"
+        },
+        "surface": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Surface",
+          "type": "number"
+        }
+      },
+      "required": [
+        "open",
+        "trees",
+        "power",
+        "buildings",
+        "people",
+        "airspace",
+        "slope",
+        "surface"
+      ],
+      "title": "Subscores",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "type": {
+      "const": "FeatureCollection",
+      "default": "FeatureCollection",
+      "title": "Type",
+      "type": "string"
+    },
+    "features": {
+      "items": {
+        "$ref": "#/$defs/SpotFeature"
+      },
+      "title": "Features",
+      "type": "array"
+    }
+  },
+  "required": [
+    "features"
+  ],
+  "title": "SpotFeatureCollection",
+  "type": "object"
+}

@@ -1,0 +1,38 @@
+[project]
+name = "droneout-pipeline"
+version = "0.1.0"
+description = "Offline geospatial data pipeline for Drone Out (Fort Collins, CO)"
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb>=1.2.0",
+    "geopandas>=1.0.0",
+    "httpx>=0.28.0",
+    "numpy>=2.0.0",
+    "pydantic>=2.10.0",
+    "pyproj>=3.7.0",
+    "rasterio>=1.4.0",
+    "shapely>=2.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.9.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["droneout"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

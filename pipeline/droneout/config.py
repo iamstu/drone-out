@@ -1,0 +1,114 @@
+"""Central configuration for the Drone Out pipeline.
+
+All tunable buffers, weights, thresholds, and pinned data versions live here.
+"""
+
+from pathlib import Path
+
+# Paths
+PIPELINE_DIR = Path(__file__).resolve().parent.parent
+REPO_ROOT = PIPELINE_DIR.parent
+DATA_DIR = PIPELINE_DIR / "data"
+RAW_DIR = DATA_DIR / "raw"
+WORK_DIR = DATA_DIR / "work"
+WEB_DATA_DIR = REPO_ROOT / "web" / "public" / "data"
+DUCKDB_PATH = WORK_DIR / "droneout.ddb"
+
+# Pinned Overture Maps release
+OVERTURE_RELEASE = "2026-11-18.0"
+OVERTURE_S3_PREFIX = f"s3://overturemaps-us-west-2/release/{OVERTURE_RELEASE}"
+OVERTURE_PMTILES_PREFIX = (
+    f"https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/{OVERTURE_RELEASE}"
+)
+
+# Target city: Fort Collins, CO
+CITY_NAME = "Fort Collins"
+CITY_BBOX_WGS84 = (-105.16, 40.47, -104.98, 40.65)  # (xmin, ymin, xmax, ymax)
+WORKING_AREA_BUFFER_M = 1500.0
+CLUB_FIELD_SEARCH_RADIUS_M = 20_000.0
+METRIC_CRS = "EPSG:32613"  # UTM Zone 13N
+EXPORT_CRS = "EPSG:4326"
+
+# External data endpoints
+FAA_ARCGIS_BASE = "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services"
+USGS_DEM_URL = (
+    "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/"
+    "n41w105/USGS_13_n41w105.tif"
+)
+NWS_API_BASE = "https://api.weather.gov"
+HTTP_USER_AGENT = "(DroneOut-Pipeline, contact@example.com)"
+
+# Obstacle exclusion buffers (meters)
+OBSTACLE_BUFFERS_M: dict[str, float] = {
+    "building": 10.0,
+    "tree_point": 6.0,
+    "forest_area": 5.0,
+    "power_line": 25.0,
+    "power_tower": 10.0,
+    "comm_tower": 50.0,
+    "major_road": 30.0,
+    "minor_road": 10.0,
+    "footway": 3.0,
+    "water": 5.0,
+    "playground": 15.0,
+}
+
+# Candidate geometry thresholds
+MIN_CLEAR_RADIUS_M = 12.0
+MULTI_SPOT_AREA_THRESHOLD_M2 = 40_000.0  # 4 ha
+MAX_SPOTS_PER_POLYGON = 3
+
+# Scoring weights (must sum to 100)
+SCORE_WEIGHTS: dict[str, int] = {
+    "open": 30,
+    "trees": 15,
+    "power": 15,
+    "buildings": 10,
+    "people": 10,
+    "airspace": 10,
+    "slope": 5,
+    "surface": 5,
+}
+
+# Tier cutoffs
+TIER_GREAT_MIN = 75
+TIER_OK_MIN = 50
+MAX_LAUNCH_SLOPE_DEG = 10.0
+
+# Hard-no sensitive place categories (Overture `places.basic_category`) and exclusion radius (m)
+HARD_NO_PLACE_BUFFERS_M: dict[str, float] = {
+    # Respectful / cultural / civic
+    "religious_organization": 50.0,
+    "museum": 50.0,
+    "monument": 50.0,
+    # Government & emergency
+    "government_office": 50.0,
+    "government_department": 50.0,
+    "courthouse": 50.0,
+    "police_station": 50.0,
+    "fire_station": 50.0,
+    # Security / restricted / wildlife / critical infrastructure
+    "jail_or_prison": 100.0,
+    "military_site": 100.0,
+    "military_base": 100.0,
+    "zoo": 100.0,
+    "public_utility": 75.0,
+    "water_utility_provider": 75.0,
+    "electric_utility_provider": 75.0,
+    "natural_gas_utility_provider": 75.0,
+}
+
+# Keywords in place/land_use names or taxonomy that trigger a hard-no (e.g., memorials of any kind)
+HARD_NO_NAME_KEYWORDS: tuple[str, ...] = (
+    "memorial",
+    "monument",
+    "cemetery",
+)
+
+# Soft-penalty sensitive place categories (privacy / crowds)
+SOFT_SENSITIVE_PLACE_CATEGORIES: tuple[str, ...] = (
+    "elementary_school",
+    "middle_school",
+    "high_school",
+    "hospital",
+)
