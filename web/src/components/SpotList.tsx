@@ -1,3 +1,4 @@
+import { formatDistanceM } from "../lib/distance";
 import {
   evaluateHourFlyability,
   type DroneClass,
@@ -14,6 +15,7 @@ interface SpotListProps {
   onSelect: (spotId: string) => void;
   forecasts: Record<string, GridForecast>;
   droneClass: DroneClass;
+  distancesById: Record<string, number>;
 }
 
 const WIND_SYMBOL: Record<WindStatus, string> = {
@@ -28,6 +30,7 @@ export function SpotList({
   onSelect,
   forecasts,
   droneClass,
+  distancesById,
 }: SpotListProps) {
   if (spots.length === 0) {
     return (
@@ -79,6 +82,11 @@ export function SpotList({
               <div className={styles.metaRow}>
                 {p.kind === "club_field" && (
                   <span className={styles.tagClub}>FAA Club Field</span>
+                )}
+                {typeof distancesById[p.id] === "number" && (
+                  <span className={styles.distTag}>
+                    {formatDistanceM(distancesById[p.id]!)} away
+                  </span>
                 )}
                 {p.clearRadiusM > 0 && (
                   <span>~{Math.round(p.clearRadiusM * 2)} m clear</span>

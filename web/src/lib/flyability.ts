@@ -21,19 +21,11 @@ export const DRONE_CLASS_META: Record<
   },
 };
 
-export const WIND_LIMITS_MPH: Record<
-  DroneClass,
-  { goodMax: number; marginalMax: number }
-> = {
-  mini: { goodMax: 12, marginalMax: 18 },
-  standard: { goodMax: 18, marginalMax: 25 },
-};
-
 export function evaluateGustMph(
   gustMph: number,
   droneClass: DroneClass,
 ): WindStatus {
-  const limits = WIND_LIMITS_MPH[droneClass];
+  const limits = DRONE_CLASS_META[droneClass];
   if (gustMph < limits.goodMax) return "good";
   if (gustMph <= limits.marginalMax) return "marginal";
   return "nofly";

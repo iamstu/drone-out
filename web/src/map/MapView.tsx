@@ -2,8 +2,10 @@ import { useEffect, useRef } from "react";
 import maplibregl from "maplibre-gl";
 import { Protocol } from "pmtiles";
 import type { FeatureCollection } from "geojson";
+import type { LayerVisibility } from "../components/LayerToggle";
+import type { UserLocation } from "../hooks/useGeolocation";
 import { buildOvertureBasemapStyle } from "./basemapStyle";
-import { createCirclePolygon } from "../lib/distance";
+import { createCirclePolygon, distanceMeters } from "../lib/distance";
 import { CLUB_FIELD_COLOR, TIER_META } from "../lib/tiers";
 import type { SpotFeature } from "../types/spot";
 import styles from "./MapView.module.css";
@@ -25,10 +27,32 @@ interface MapViewProps {
   overlays: FeatureCollection | null;
   selectedSpot: SpotFeature | null;
   onSelectSpot: (spotId: string) => void;
+  layers: LayerVisibility;
+  userLocation: UserLocation | null;
 }
 
 function emptyFc(): FeatureCollection {
   return { type: "FeatureCollection", features: [] };
+}
+
+function applyLayerVisibility(
+  map: maplibregl.Map,
+  layers: LayerVisibility,
+): void {
+  const setVis = (id: string, visible: boolean) => {
+    if (map.getLayer(id)) {
+      map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+    }
+  };
+  setVis("overlay-protected-fill", layers.naturalAreas);
+  setVis("overlay-protected-outline", layers.naturalAreas);
+  setVis("overlay-faa-line", layers.faaGrid);
+  setVis("overlay-faa-fill-zero", layers.faaGrid);
+  setVis("overlay-faa-label", layers.faaGrid);
+  setVis("overlay-stadium-ring", layers.stadiumRing);
+  setVis("obstacles-buildings-height", layers.obstacles);
+  setVis("obstacles-power-line", layers.obstacles);
+  setVis("obstacles-trees", layers.obstacles);
 }
 
 export function MapView({
@@ -37,6 +61,8 @@ export function MapView({
   overlays,
   selectedSpot,
   onSelectSpot,
+  layers,
+  userLocation,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -50,6 +76,8 @@ export function MapView({
   overlaysRef.current = overlays;
   const selectedRef = useRef(selectedSpot);
   selectedRef.current = selectedSpot;
+  const layersRef = useRef(layers);
+  layersRef.current = layers;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -73,6 +101,65 @@ export function MapView({
 
     map.on("load", () => {
       loadedRef.current = true;
+
+      // Optional Obstacles overlay powered directly by Overture PMTiles
+      map.addLayer({
+        id: "obstacles-buildings-height",
+        type: "fill",
+        source: "overture_buildings",
+        "source-layer": "building",
+        minzoom: 12,
+        layout: { visibility: "none" },
+        paint: {
+          "fill-color": [
+            "step",
+            ["coalesce", ["get", "height"], 5],
+            "#f59e0b",
+            10,
+            "#ea580c",
+            18,
+            "#dc2626",
+          ],
+          "fill-opacity": 0.65,
+        },
+      });
+
+      map.addLayer({
+        id: "obstacles-power-line",
+        type: "line",
+        source: "overture_base",
+        "source-layer": "infrastructure",
+        minzoom: 12,
+        filter: ["==", ["get", "subtype"], "power"],
+        layout: { visibility: "none" },
+        paint: {
+          "line-color": "#ea580c",
+          "line-width": 2.2,
+        },
+      });
+
+      map.addLayer({
+        id: "obstacles-trees",
+        type: "circle",
+        source: "overture_base",
+        "source-layer": "land",
+        minzoom: 12.5,
+        filter: ["==", ["get", "subtype"], "tree"],
+        layout: { visibility: "none" },
+        paint: {
+          "circle-radius": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            12.5,
+            2,
+            16,
+            4.5,
+          ],
+          "circle-color": "#166534",
+          "circle-opacity": 0.7,
+        },
+      });
 
       // Overlays (protected areas, FAA grids, stadium 3 NM ring)
       map.addSource("overlays", {
@@ -132,6 +219,28 @@ export function MapView({
           "fill-opacity": 0.12,
         },
       });
+      map.addLayer({
+        id: "overlay-faa-label",
+        type: "symbol",
+        source: "overlays",
+        minzoom: 11.2,
+        filter: ["==", ["get", "layer"], "faa_grid"],
+        layout: {
+          "text-field": ["concat", ["to-string", ["get", "ceilingFt"]], " ft"],
+          "text-font": ["Noto Sans Medium"],
+          "text-size": 10,
+        },
+        paint: {
+          "text-color": [
+            "case",
+            ["==", ["get", "ceilingFt"], 0],
+            "#b91c1c",
+            "#1d4ed8",
+          ],
+          "text-halo-color": "rgba(255,255,255,0.85)",
+          "text-halo-width": 1.5,
+        },
+      });
 
       map.addLayer({
         id: "overlay-stadium-ring",
@@ -140,8 +249,8 @@ export function MapView({
         filter: ["==", ["get", "layer"], "stadium_ring"],
         paint: {
           "line-color": "#9333ea",
-          "line-opacity": 0.4,
-          "line-width": 1.5,
+          "line-opacity": 0.45,
+          "line-width": 1.6,
           "line-dasharray": [6, 4],
         },
       });
@@ -168,6 +277,33 @@ export function MapView({
           "line-color": "#15803d",
           "line-width": 2.5,
           "line-dasharray": [4, 2],
+        },
+      });
+
+      // User location dot
+      map.addSource("user-location", {
+        type: "geojson",
+        data: emptyFc(),
+      });
+      map.addLayer({
+        id: "user-location-halo",
+        type: "circle",
+        source: "user-location",
+        paint: {
+          "circle-radius": 14,
+          "circle-color": "#2563eb",
+          "circle-opacity": 0.2,
+        },
+      });
+      map.addLayer({
+        id: "user-location-dot",
+        type: "circle",
+        source: "user-location",
+        paint: {
+          "circle-radius": 6,
+          "circle-color": "#2563eb",
+          "circle-stroke-color": "#ffffff",
+          "circle-stroke-width": 2.5,
         },
       });
 
@@ -272,6 +408,8 @@ export function MapView({
         },
       });
 
+      applyLayerVisibility(map, layersRef.current);
+
       map.on("click", "spots-circle", (e) => {
         const hit = e.features?.[0];
         const spotId = hit?.properties?.id;
@@ -295,6 +433,13 @@ export function MapView({
       mapRef.current = null;
     };
   }, [tilesBaseUrl]);
+
+  // Keep layer visibility synced
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !loadedRef.current) return;
+    applyLayerVisibility(map, layers);
+  }, [layers]);
 
   // Keep filtered spots synced
   useEffect(() => {
@@ -320,6 +465,49 @@ export function MapView({
       src.setData(overlays);
     }
   }, [overlays]);
+
+  // Keep user location dot synced (and pan if near Fort Collins)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !loadedRef.current) return;
+    const src = map.getSource("user-location") as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    if (!src) return;
+
+    if (!userLocation) {
+      src.setData(emptyFc());
+      return;
+    }
+
+    src.setData({
+      type: "FeatureCollection",
+      features: [
+        {
+          type: "Feature",
+          properties: {},
+          geometry: {
+            type: "Point",
+            coordinates: [userLocation.lon, userLocation.lat],
+          },
+        },
+      ],
+    });
+
+    const distToFoco = distanceMeters(
+      userLocation.lon,
+      userLocation.lat,
+      FOCO_CENTER[0],
+      FOCO_CENTER[1],
+    );
+    if (distToFoco < 50_000) {
+      map.flyTo({
+        center: [userLocation.lon, userLocation.lat],
+        zoom: Math.max(map.getZoom(), 13),
+        duration: 600,
+      });
+    }
+  }, [userLocation]);
 
   // Highlight selected spot + draw metric clear-radius circle + fly to spot
   useEffect(() => {

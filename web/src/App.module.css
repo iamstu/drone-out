@@ -17,6 +17,7 @@
   flex: 1;
   display: flex;
   min-height: 0;
+  position: relative;
 }
 
 .sidebar {
@@ -28,6 +29,10 @@
   flex-shrink: 0;
 }
 
+.sheetHandle {
+  display: none;
+}
+
 .windBanner {
   padding: 0.5rem 0.8rem;
   background: #fef2f2;
@@ -37,6 +42,14 @@
   font-weight: 500;
 }
 
+.geoBanner {
+  padding: 0.45rem 0.8rem;
+  background: #eff6ff;
+  color: #1e40af;
+  border-bottom: 1px solid #bfdbfe;
+  font-size: 0.76rem;
+}
+
 .listHeader {
   position: sticky;
   top: 0;
@@ -44,12 +57,38 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
   padding: 0.55rem 0.8rem;
   background: rgba(248, 250, 252, 0.94);
   backdrop-filter: blur(6px);
   border-bottom: 1px solid #e2e8f0;
   font-size: 0.78rem;
   color: #475569;
+}
+
+.sortToggle {
+  display: inline-flex;
+  background: #e2e8f0;
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.sortToggle button {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.18rem 0.45rem;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.sortOn {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 .release {
@@ -70,14 +109,57 @@
   }
 
   .mapPane {
-    height: 52%;
-    flex: none;
+    flex: 1;
+    min-height: 120px;
   }
 
   .sidebar {
     width: 100%;
-    height: 48%;
     border-right: none;
     border-top: 1px solid #cbd5e1;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+    transition: height 0.2s ease;
+  }
+
+  .sheet_peek {
+    height: 18%;
+  }
+
+  .sheet_half {
+    height: 46%;
+  }
+
+  .sheet_full {
+    height: 82%;
+  }
+
+  .sheetHandle {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.22rem;
+    padding: 0.4rem 0.75rem 0.35rem;
+    background: #ffffff;
+    border: none;
+    border-bottom: 1px solid #e2e8f0;
+    cursor: pointer;
+  }
+
+  .grabber {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: #cbd5e1;
+  }
+
+  .handleLabel {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #64748b;
   }
 }

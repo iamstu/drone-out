@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { formatDistanceM } from "../lib/distance";
 import type { DroneClass } from "../lib/flyability";
 import { TIER_META, spotBadgeSymbol, spotMarkerColor } from "../lib/tiers";
@@ -15,6 +16,7 @@ interface SpotSheetProps {
   windLoading: boolean;
   windError: string | undefined;
   onRetryWind: () => void;
+  distanceM: number | null;
 }
 
 export function SpotSheet({
@@ -25,7 +27,9 @@ export function SpotSheet({
   windLoading,
   windError,
   onRetryWind,
+  distanceM,
 }: SpotSheetProps) {
+  const [copied, setCopied] = useState(false);
   const p = spot.properties;
   const [lon, lat] = spot.geometry.coordinates;
   const meta = TIER_META[p.tier];
@@ -59,6 +63,7 @@ export function SpotSheet({
         <div>
           <h2 className={styles.name}>{p.name}</h2>
           <p className={styles.coords}>
+            {distanceM !== null ? `${formatDistanceM(distanceM)} away · ` : ""}
             {lat.toFixed(5)}, {lon.toFixed(5)} · Elev {Math.round(p.elevM)} m
           </p>
         </div>
@@ -186,13 +191,26 @@ export function SpotSheet({
         >
           Directions ↗
         </a>
+        <button
+          type="button"
+          className={styles.secondaryBtn}
+          onClick={() => {
+            if (typeof navigator !== "undefined" && navigator.clipboard) {
+              void navigator.clipboard.writeText(window.location.href);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1800);
+            }
+          }}
+        >
+          {copied ? "Copied ✓" : "Copy link"}
+        </button>
         <a
           className={styles.secondaryBtn}
           href="https://www.faa.gov/uas/getting_started/b4ufly"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Check B4UFLY ↗
+          B4UFLY ↗
         </a>
       </div>
 

@@ -16,6 +16,10 @@ interface TopBarProps {
   onFlyableNowChange: (enabled: boolean) => void;
   windLoading: boolean;
   windUnavailable: boolean;
+  locating: boolean;
+  hasLocation: boolean;
+  onLocate: () => void;
+  onOpenAbout: () => void;
 }
 
 const FILTERS: { id: TierFilter; label: string }[] = [
@@ -38,6 +42,10 @@ export function TopBar({
   onFlyableNowChange,
   windLoading,
   windUnavailable,
+  locating,
+  hasLocation,
+  onLocate,
+  onOpenAbout,
 }: TopBarProps) {
   return (
     <header className={styles.bar}>
@@ -70,6 +78,17 @@ export function TopBar({
           <span>{windLoading ? "Checking wind…" : "Flyable now"}</span>
         </button>
 
+        <button
+          type="button"
+          className={`${styles.utilBtn} ${hasLocation ? styles.utilActive : ""}`}
+          disabled={locating}
+          onClick={onLocate}
+          title="Center map and sort spots by distance from your location"
+        >
+          <span aria-hidden="true">⌖</span>
+          <span>{locating ? "Locating…" : "Near me"}</span>
+        </button>
+
         <input
           type="search"
           className={styles.search}
@@ -92,6 +111,15 @@ export function TopBar({
             </button>
           ))}
         </nav>
+
+        <button
+          type="button"
+          className={styles.utilBtn}
+          onClick={onOpenAbout}
+          aria-label="About Drone Out, scoring weights, and data sources"
+        >
+          About
+        </button>
       </div>
     </header>
   );
