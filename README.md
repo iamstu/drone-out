@@ -2,7 +2,7 @@
 
 **Drone Out shows recreational drone pilots in Fort Collins, CO where they can launch nearby — open, flat, clear of obstacles, within known FAA & local rules, and flyable in today's wind — with a plain-language explanation for every rating.**
 
-> **Live app:** *(add deployed Vercel URL after `vercel --prod`)*
+> **Live app:** *(add deployed Render Static Site URL)*
 > **Target city:** Fort Collins, CO · **Overture Maps release:** `2026-11-18.0` (pinned)
 
 ---

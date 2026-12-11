@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: drone-out
+    runtime: static
+    buildCommand: cd web && npm ci && npm run build
+    staticPublishPath: web/dist
+    headers:
+      - path: /data/*
+        name: Cache-Control
+        value: public, max-age=3600

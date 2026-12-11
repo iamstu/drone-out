@@ -389,7 +389,7 @@ Each milestone ends in a working state and a commit.
 
 ## 11. Hosting and delivery
 
-- **Host:** Vercel (static Vite build). **Check in M8:** byte-range requests work for `.pmtiles` on the host. **Fallback:** put `.pmtiles` on Cloudflare R2 (free tier, public bucket) and keep the app on Vercel.
+- **Host:** Render Static Site (static Vite build, free tier, no cold-start sleep). **Check in M8:** Overture S3 PMTiles stream cleanly in production. **Fallback:** put extracted Fort Collins `.pmtiles` on Cloudflare R2 (free tier, public bucket) and keep the app on Render.
 - **Data in git:** commit `web/public/data/` if the total ≤ ~30 MB, so reviewers can `npm run dev` without running the data prep. Otherwise commit `spots.geojson` / `overlays.geojson` / `meta.json` and document `make basemap` for the PMTiles.
 - **Attribution (required):** "© OpenStreetMap contributors (ODbL) · Overture Maps Foundation · FAA · USGS 3DEP · NOAA/NWS", shown on the map and in About.
 - **Submission:** deployed URL + zip of the repo (with `pipeline/`, the README, and no `pipeline/data/raw`).
