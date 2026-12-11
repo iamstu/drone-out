@@ -254,7 +254,7 @@ def export_all() -> dict[str, Any]:
             )
             spot_features.append(
                 SpotFeature(
-                    geometry=PointGeometry(coordinates=(feat.lon, feat.lat)),
+                    geometry=PointGeometry(coordinates=[feat.lon, feat.lat]),
                     properties=props,
                 )
             )

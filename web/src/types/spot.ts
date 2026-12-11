@@ -7,7 +7,7 @@ export type Type2 = "Point";
  * @minItems 2
  * @maxItems 2
  */
-export type Coordinates = [unknown, unknown];
+export type Coordinates = [number, number];
 export type Id = string;
 export type Name = string;
 export type Kind = "park" | "club_field";

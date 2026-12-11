@@ -24,4 +24,5 @@ web/node_modules/
 web/dist/
 web/.vite/
 web/coverage/
+web/public/data/tiles/
 *.tsbuildinfo

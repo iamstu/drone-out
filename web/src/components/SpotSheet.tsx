@@ -1,0 +1,179 @@
+import { formatDistanceM } from "../lib/distance";
+import { TIER_META, spotBadgeSymbol, spotMarkerColor } from "../lib/tiers";
+import type { SpotFeature } from "../types/spot";
+import { ReasonList } from "./ReasonList";
+import styles from "./SpotSheet.module.css";
+
+interface SpotSheetProps {
+  spot: SpotFeature;
+  onClose: () => void;
+}
+
+export function SpotSheet({ spot, onClose }: SpotSheetProps) {
+  const p = spot.properties;
+  const [lon, lat] = spot.geometry.coordinates;
+  const meta = TIER_META[p.tier];
+  const color = spotMarkerColor(p.tier, p.kind);
+  const symbol = spotBadgeSymbol(p.tier, p.kind);
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
+
+  const amenitiesList: { label: string; dist: number }[] = [];
+  if (typeof p.amenities.toilet === "number") {
+    amenitiesList.push({ label: "Restroom", dist: p.amenities.toilet });
+  }
+  if (typeof p.amenities.water === "number") {
+    amenitiesList.push({ label: "Drinking water", dist: p.amenities.water });
+  }
+  if (typeof p.amenities.parking === "number") {
+    amenitiesList.push({ label: "Parking", dist: p.amenities.parking });
+  }
+
+  return (
+    <article className={styles.sheet} aria-label={`Details for ${p.name}`}>
+      <div className={styles.top}>
+        <button type="button" className={styles.back} onClick={onClose}>
+          ← All spots
+        </button>
+        <span className={styles.kindTag}>
+          {p.kind === "club_field" ? "FAA Club Field" : "Park / Open Space"}
+        </span>
+      </div>
+
+      <div className={styles.hero}>
+        <div>
+          <h2 className={styles.name}>{p.name}</h2>
+          <p className={styles.coords}>
+            {lat.toFixed(5)}, {lon.toFixed(5)} · Elev {Math.round(p.elevM)} m
+          </p>
+        </div>
+        <div
+          className={styles.scoreBox}
+          style={{
+            backgroundColor: meta.bg,
+            borderColor: meta.border,
+            color,
+          }}
+        >
+          <span className={styles.scoreValue}>
+            {p.score !== null ? p.score : symbol}
+          </span>
+          <span className={styles.scoreLabel}>
+            {p.score !== null ? `${symbol} ${meta.label}` : meta.label}
+          </span>
+        </div>
+      </div>
+
+      <section className={styles.section}>
+        <h3 className={styles.heading}>Why this rating</h3>
+        <ReasonList reasons={p.reasons} />
+      </section>
+
+      {p.warnings.length > 0 && (
+        <section className={styles.section}>
+          <h3 className={styles.heading}>Heads up</h3>
+          <ul className={styles.warnings}>
+            {p.warnings.map((w, i) => (
+              <li key={i}>{w}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className={styles.section}>
+        <h3 className={styles.heading}>Site details</h3>
+        <dl className={styles.grid}>
+          <div className={styles.metric}>
+            <dt>Clear launch circle</dt>
+            <dd>
+              {p.clearRadiusM > 0
+                ? `~${Math.round(p.clearRadiusM * 2)} m across`
+                : "N/A"}
+            </dd>
+          </div>
+          <div className={styles.metric}>
+            <dt>FAA ceiling</dt>
+            <dd>
+              {p.faaCeilingFt === null
+                ? "400 ft (uncontrolled)"
+                : p.faaCeilingFt === 0
+                  ? "0 ft (no-fly)"
+                  : `${p.faaCeilingFt} ft · LAANC req.`}
+            </dd>
+          </div>
+          <div className={styles.metric}>
+            <dt>Tallest bldg (&lt;100 m)</dt>
+            <dd>
+              {p.maxBldgH100m > 0
+                ? `${p.maxBldgH100m.toFixed(0)} m${p.bldgHEstimated ? " (est.)" : ""}`
+                : "None mapped"}
+            </dd>
+          </div>
+          <div className={styles.metric}>
+            <dt>Trees (&lt;50 m)</dt>
+            <dd>{p.nTrees50m} mapped</dd>
+          </div>
+          <div className={styles.metric}>
+            <dt>Nearest power line</dt>
+            <dd>
+              {typeof p.distPowerLineM === "number"
+                ? formatDistanceM(p.distPowerLineM)
+                : ">500 m"}
+            </dd>
+          </div>
+          <div className={styles.metric}>
+            <dt>Launch slope (p90)</dt>
+            <dd>{p.slopeP90Deg.toFixed(1)}°</dd>
+          </div>
+          <div className={styles.metric}>
+            <dt>Ground surface</dt>
+            <dd>{p.surface}</dd>
+          </div>
+          <div className={styles.metric}>
+            <dt>NWS forecast cell</dt>
+            <dd>
+              {p.nwsGrid.office} {p.nwsGrid.x},{p.nwsGrid.y}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      {amenitiesList.length > 0 && (
+        <section className={styles.section}>
+          <h3 className={styles.heading}>Nearby amenities</h3>
+          <div className={styles.chips}>
+            {amenitiesList.map((a) => (
+              <span key={a.label} className={styles.chip}>
+                {a.label}: {formatDistanceM(a.dist)}
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className={styles.actions}>
+        <a
+          className={styles.primaryBtn}
+          href={directionsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Directions ↗
+        </a>
+        <a
+          className={styles.secondaryBtn}
+          href="https://www.faa.gov/uas/getting_started/b4ufly"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Check B4UFLY ↗
+        </a>
+      </div>
+
+      <p className={styles.disclaimer}>
+        Suitability estimate only — not legal flight permission. Always check
+        local park rules, active TFRs, and line-of-sight conditions before
+        takeoff.
+      </p>
+    </article>
+  );
+}

@@ -1,30 +1,74 @@
 .shell {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
-.header {
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid #e2e8f0;
-  background: #ffffff;
-}
-
-.header h1 {
-  margin: 0;
-  font-size: 1.25rem;
-}
-
-.subtitle {
-  margin: 0.25rem 0 0;
-  color: #475569;
-  font-size: 0.875rem;
-}
-
-.placeholder {
+.status {
   flex: 1;
   display: grid;
   place-items: center;
-  color: #64748b;
+  color: #475569;
   padding: 2rem;
+}
+
+.workspace {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.sidebar {
+  width: 390px;
+  max-width: 100%;
+  background: #f8fafc;
+  border-right: 1px solid #e2e8f0;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.listHeader {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.8rem;
+  background: rgba(248, 250, 252, 0.94);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 0.78rem;
+  color: #475569;
+}
+
+.release {
+  color: #64748b;
+  font-size: 0.72rem;
+}
+
+.mapPane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+@media (max-width: 767px) {
+  .workspace {
+    flex-direction: column-reverse;
+  }
+
+  .mapPane {
+    height: 52%;
+    flex: none;
+  }
+
+  .sidebar {
+    width: 100%;
+    height: 48%;
+    border-right: none;
+    border-top: 1px solid #cbd5e1;
+  }
 }

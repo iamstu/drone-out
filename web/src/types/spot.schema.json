@@ -77,16 +77,11 @@
           "type": "string"
         },
         "coordinates": {
+          "items": {
+            "type": "number"
+          },
           "maxItems": 2,
           "minItems": 2,
-          "prefixItems": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "number"
-            }
-          ],
           "title": "Coordinates",
           "type": "array"
         }

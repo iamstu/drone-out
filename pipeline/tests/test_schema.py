@@ -21,7 +21,7 @@ def test_spot_feature_collection_roundtrip() -> None:
     fc = SpotFeatureCollection(
         features=[
             SpotFeature(
-                geometry=PointGeometry(coordinates=(-105.0844, 40.5853)),
+                geometry=PointGeometry(coordinates=[-105.0844, 40.5853]),
                 properties=SpotProps(
                     id="spot-example-1",
                     name="Spring Canyon Park",

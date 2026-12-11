@@ -85,7 +85,7 @@ class PointGeometry(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     type: Literal["Point"] = "Point"
-    coordinates: tuple[float, float]
+    coordinates: list[float] = Field(min_length=2, max_length=2)
 
 
 class SpotFeature(BaseModel):
