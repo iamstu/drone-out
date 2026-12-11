@@ -31,9 +31,9 @@ EXPORT_CRS = "EPSG:4326"
 
 # External data endpoints
 FAA_ARCGIS_BASE = "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services"
-USGS_DEM_URL = (
+USGS_DEM_URL_TEMPLATE = (
     "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/"
-    "n41w105/USGS_13_n41w105.tif"
+    "{tile}/USGS_13_{tile}.tif"
 )
 NWS_API_BASE = "https://api.weather.gov"
 HTTP_USER_AGENT = "(DroneOut-Pipeline, contact@example.com)"

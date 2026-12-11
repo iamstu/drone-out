@@ -350,7 +350,7 @@ Each milestone ends in a working state and a commit.
 | # | Milestone | Done when | Est. | Status |
 |---|---|---|---|
 | M0 | **Scaffold** | git init; `pipeline/` uv project; `web/` Vite React TS app; Makefile; lint and format; `.gitignore` | 1 h | Done |
-| M1 | **Fetch** | `make fetch` builds raw tables for all sources §5.2–5.4 with exact overlap filtering; counts logged; reruns use the cache | 3 h | In Progress |
+| M1 | **Fetch** | `make fetch` builds raw tables for all sources §5.2–5.4 with exact overlap filtering; counts logged; reruns use the cache | 3 h | Done |
 | M2 | **Candidates and launch points** | `candidates.py` outputs launch points + clear circles; geometry tests pass; quick visual check in geojson.io / QGIS looks right | 4 h | Not Started |
 | M3 | **Features, score, reasons** | All §5.6 features; hard-no rules; scores; reasons; unit tests; `spots.geojson` passes the schema | 4 h | Not Started |
 | M4 | **App skeleton** | Overture base map from local PMTiles; spots layer by tier; tap → SpotSheet with reasons; list view | 4 h | Not Started |
