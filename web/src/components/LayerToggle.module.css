@@ -12,24 +12,24 @@
 .trigger {
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(6px);
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--color-border-strong);
   border-radius: 8px;
   padding: 0.38rem 0.7rem;
   font-size: 0.78rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-ink);
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
 }
 
 .trigger:hover {
-  background: #ffffff;
+  background: var(--color-surface);
 }
 
 .panel {
   background: rgba(255, 255, 255, 0.97);
   backdrop-filter: blur(8px);
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--color-border-strong);
   border-radius: 10px;
   padding: 0.55rem 0.7rem;
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
@@ -48,7 +48,7 @@
 
 .row input {
   margin-top: 0.15rem;
-  accent-color: #15803d;
+  accent-color: var(--color-good);
 }
 
 .text {
@@ -59,11 +59,11 @@
 .label {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-ink);
   line-height: 1.2;
 }
 
 .hint {
   font-size: 0.68rem;
-  color: #64748b;
+  color: var(--color-ink-subtle);
 }

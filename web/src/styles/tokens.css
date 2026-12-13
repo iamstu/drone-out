@@ -1,0 +1,47 @@
+/* Shared semantic color tokens mirrored by web/src/lib/constants.ts (COLORS). */
+:root {
+  /* Neutrals */
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f8fafc;
+  --color-surface-muted: #f1f5f9;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-border-hover: #94a3b8;
+  --color-ink: #0f172a;
+  --color-ink-strong: #1e293b;
+  --color-ink-secondary: #334155;
+  --color-ink-muted: #475569;
+  --color-ink-subtle: #64748b;
+
+  /* Good / flyable */
+  --color-good: #15803d;
+  --color-good-dark: #166534;
+  --color-good-deep: #14532d;
+  --color-good-bg: #dcfce7;
+  --color-good-bg-soft: #f0fdf4;
+  --color-good-border: #86efac;
+
+  /* Warning / marginal */
+  --color-warn: #b45309;
+  --color-warn-deep: #78350f;
+  --color-warn-bg: #fef3c7;
+  --color-warn-bg-soft: #fffbeb;
+  --color-warn-border-soft: #fde68a;
+
+  /* Danger / no-fly */
+  --color-danger: #dc2626;
+  --color-danger-dark: #b91c1c;
+  --color-danger-deep: #991b1b;
+  --color-danger-bg: #fee2e2;
+  --color-danger-bg-soft: #fef2f2;
+  --color-danger-border: #fca5a5;
+  --color-danger-border-soft: #fecaca;
+
+  /* Accents & map overlays */
+  --color-accent: #2563eb;
+  --color-accent-bg: #eff6ff;
+  --color-club: #1d4ed8;
+  --color-club-dark: #1e40af;
+  --color-stadium: #9333ea;
+  --color-obstacle-power: #ea580c;
+}

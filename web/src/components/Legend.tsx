@@ -1,13 +1,52 @@
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
+import { DEFAULT_TIER_CUTOFFS } from "../lib/constants";
 import type { LayerVisibility } from "./LayerToggle";
 import styles from "./Legend.module.css";
 
 interface LegendProps {
   layers: LayerVisibility;
+  tierCutoffs?: { great: number; ok: number };
 }
 
-export function Legend({ layers }: LegendProps) {
+interface OverlayLegendRow {
+  layer: keyof LayerVisibility;
+  swatchClass: string;
+  label: string;
+}
+
+const OVERLAY_LEGEND_ROWS: readonly OverlayLegendRow[] = [
+  {
+    layer: "faaGrid",
+    swatchClass: `${styles.swatch} ${styles.faaZero}`,
+    label: "FAA no-fly zone (0 ft ceiling)",
+  },
+  {
+    layer: "faaGrid",
+    swatchClass: `${styles.swatch} ${styles.faaGrid}`,
+    label: "FAA LAANC ceiling grid (100-400 ft)",
+  },
+  {
+    layer: "naturalAreas",
+    swatchClass: `${styles.swatch} ${styles.natural}`,
+    label: "Natural Area / Open Space (restricted)",
+  },
+  {
+    layer: "stadiumRing",
+    swatchClass: `${styles.lineSwatch} ${styles.stadium}`,
+    label: "Stadium 3 NM event zone",
+  },
+  {
+    layer: "obstacles",
+    swatchClass: `${styles.swatch} ${styles.obstacles}`,
+    label: "Obstacles (bldg heights, power & trees)",
+  },
+];
+
+export function Legend({ layers, tierCutoffs }: LegendProps): ReactElement {
   const [open, setOpen] = useState(false);
+  const greatMin = tierCutoffs?.great ?? DEFAULT_TIER_CUTOFFS.great;
+  const okMin = tierCutoffs?.ok ?? DEFAULT_TIER_CUTOFFS.ok;
+  const activeOverlays = OVERLAY_LEGEND_ROWS.filter((row) => layers[row.layer]);
 
   return (
     <div className={styles.wrap} aria-label="Map legend">
@@ -16,56 +55,38 @@ export function Legend({ layers }: LegendProps) {
           <div className={styles.group}>
             <span className={styles.groupTitle}>Launch spots</span>
             <div className={styles.row}>
-              <span className={`${styles.dot} ${styles.great}`}>✓</span>
-              <span>Great (75–100)</span>
+              <span className={`${styles.dot} ${styles.great}`}>&#x2713;</span>
+              <span>Great ({greatMin}-100)</span>
             </div>
             <div className={styles.row}>
               <span className={`${styles.dot} ${styles.ok}`}>!</span>
-              <span>OK (50–74)</span>
+              <span>
+                OK ({okMin}-{greatMin - 1})
+              </span>
             </div>
             <div className={styles.row}>
-              <span className={`${styles.dot} ${styles.club}`}>★</span>
+              <span className={`${styles.dot} ${styles.club}`}>&#x2605;</span>
               <span>FAA recreational club field</span>
             </div>
             <div className={styles.row}>
-              <span className={`${styles.dot} ${styles.nofly}`}>✕</span>
+              <span className={`${styles.dot} ${styles.nofly}`}>&#x2715;</span>
               <span>No-fly spot (tap for why)</span>
             </div>
           </div>
 
-          <div className={styles.group}>
-            <span className={styles.groupTitle}>Airspace &amp; boundaries</span>
-            {layers.faaGrid && (
-              <>
-                <div className={styles.row}>
-                  <span className={`${styles.swatch} ${styles.faaZero}`} />
-                  <span>FAA no-fly zone (0 ft ceiling)</span>
+          {activeOverlays.length > 0 && (
+            <div className={styles.group}>
+              <span className={styles.groupTitle}>
+                Airspace &amp; boundaries
+              </span>
+              {activeOverlays.map((row) => (
+                <div key={row.label} className={styles.row}>
+                  <span className={row.swatchClass} />
+                  <span>{row.label}</span>
                 </div>
-                <div className={styles.row}>
-                  <span className={`${styles.swatch} ${styles.faaGrid}`} />
-                  <span>FAA LAANC ceiling grid (100–400 ft)</span>
-                </div>
-              </>
-            )}
-            {layers.naturalAreas && (
-              <div className={styles.row}>
-                <span className={`${styles.swatch} ${styles.natural}`} />
-                <span>Natural Area / Open Space (restricted)</span>
-              </div>
-            )}
-            {layers.stadiumRing && (
-              <div className={styles.row}>
-                <span className={`${styles.lineSwatch} ${styles.stadium}`} />
-                <span>Stadium 3 NM event zone</span>
-              </div>
-            )}
-            {layers.obstacles && (
-              <div className={styles.row}>
-                <span className={`${styles.swatch} ${styles.obstacles}`} />
-                <span>Obstacles (bldg heights, power &amp; trees)</span>
-              </div>
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -74,7 +95,7 @@ export function Legend({ layers }: LegendProps) {
         className={styles.trigger}
         aria-expanded={open}
         aria-controls="map-legend-popover"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen((wasOpen) => !wasOpen)}
       >
         <span className={styles.miniDots} aria-hidden="true">
           <span className={`${styles.miniDot} ${styles.great}`} />
@@ -82,7 +103,7 @@ export function Legend({ layers }: LegendProps) {
           <span className={`${styles.miniDot} ${styles.club}`} />
           <span className={`${styles.miniDot} ${styles.faaZeroDot}`} />
         </span>
-        <span>Legend {open ? "▾" : "▴"}</span>
+        <span>Legend {open ? "\u25BE" : "\u25B4"}</span>
       </button>
     </div>
   );

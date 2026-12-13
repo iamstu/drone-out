@@ -13,19 +13,17 @@ export function distanceMeters(
 ): number {
   const dLat = (lat2 - lat1) * DEG_TO_RAD;
   const dLon = (lon2 - lon1) * DEG_TO_RAD;
-  const a =
+  const haversine =
     Math.sin(dLat / 2) ** 2 +
     Math.cos(lat1 * DEG_TO_RAD) *
       Math.cos(lat2 * DEG_TO_RAD) *
       Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(a));
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(haversine));
 }
 
 /** Format a distance in meters as e.g. "120 m" or "1.4 km". */
 export function formatDistanceM(meters: number): string {
-  if (meters < 1000) {
-    return `${Math.round(meters)} m`;
-  }
+  if (meters < 1000) return `${Math.round(meters)} m`;
   return `${(meters / 1000).toFixed(1)} km`;
 }
 
@@ -40,8 +38,8 @@ export function createCirclePolygon(
   const latRad = lat * DEG_TO_RAD;
   const angularDist = radiusM / EARTH_RADIUS_M;
 
-  for (let i = 0; i <= steps; i++) {
-    const bearing = (i / steps) * 2 * Math.PI;
+  for (let step = 0; step <= steps; step++) {
+    const bearing = (step / steps) * 2 * Math.PI;
     const destLat = Math.asin(
       Math.sin(latRad) * Math.cos(angularDist) +
         Math.cos(latRad) * Math.sin(angularDist) * Math.cos(bearing),
@@ -58,9 +56,6 @@ export function createCirclePolygon(
   return {
     type: "Feature",
     properties: {},
-    geometry: {
-      type: "Polygon",
-      coordinates: [coords],
-    },
+    geometry: { type: "Polygon", coordinates: [coords] },
   };
 }

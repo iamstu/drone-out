@@ -10,8 +10,8 @@
 .card {
   width: 100%;
   text-align: left;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 10px;
   padding: 0.7rem 0.8rem;
   cursor: pointer;
@@ -24,13 +24,8 @@
 }
 
 .card:hover {
-  border-color: #94a3b8;
+  border-color: var(--color-border-hover);
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
-}
-
-.selected {
-  border-color: #0f172a;
-  box-shadow: 0 0 0 1px #0f172a;
 }
 
 .row {
@@ -43,7 +38,7 @@
 .name {
   font-weight: 600;
   font-size: 0.92rem;
-  color: #0f172a;
+  color: var(--color-ink);
   line-height: 1.25;
 }
 
@@ -54,7 +49,7 @@
   gap: 0.25rem;
   padding: 0.18rem 0.5rem;
   border-radius: 999px;
-  color: #ffffff;
+  color: var(--color-surface);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -64,12 +59,12 @@
   flex-wrap: wrap;
   gap: 0.45rem;
   font-size: 0.76rem;
-  color: #475569;
+  color: var(--color-ink-muted);
 }
 
 .tagClub {
   background: #dbeafe;
-  color: #1e40af;
+  color: var(--color-club-dark);
   padding: 0.05rem 0.4rem;
   border-radius: 4px;
   font-weight: 600;
@@ -77,7 +72,7 @@
 
 .distTag {
   font-weight: 600;
-  color: #1d4ed8;
+  color: var(--color-club);
 }
 
 .windChip {
@@ -86,31 +81,31 @@
   font-weight: 700;
 }
 
-.wind_good {
-  background: #dcfce7;
-  color: #14532d;
+.windGood {
+  background: var(--color-good-bg);
+  color: var(--color-good-deep);
 }
 
-.wind_marginal {
-  background: #fef3c7;
-  color: #78350f;
+.windMarginal {
+  background: var(--color-warn-bg);
+  color: var(--color-warn-deep);
 }
 
-.wind_nofly {
-  background: #fee2e2;
-  color: #991b1b;
+.windNofly {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-deep);
 }
 
 .reason {
   margin: 0.1rem 0 0;
   font-size: 0.8rem;
-  color: #334155;
+  color: var(--color-ink-secondary);
   line-height: 1.35;
 }
 
 .empty {
   padding: 2rem 1rem;
   text-align: center;
-  color: #64748b;
+  color: var(--color-ink-subtle);
   font-size: 0.9rem;
 }

@@ -1,21 +1,22 @@
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: rgba(15, 23, 42, 0.5);
-  backdrop-filter: blur(2px);
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-
 .modal {
-  width: 100%;
+  padding: 0;
+  border: none;
+  width: calc(100% - 2rem);
   max-width: 560px;
   max-height: 88dvh;
-  background: #ffffff;
+  background: var(--color-surface);
   border-radius: 14px;
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  overflow: hidden;
+}
+
+.modal::backdrop {
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(2px);
+}
+
+.content {
+  max-height: 88dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -26,7 +27,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.9rem 1.15rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .title {
@@ -35,9 +36,9 @@
 }
 
 .closeBtn {
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #334155;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-ink-secondary);
   width: 2rem;
   height: 2rem;
   border-radius: 8px;
@@ -46,7 +47,7 @@
 }
 
 .closeBtn:hover {
-  background: #f1f5f9;
+  background: var(--color-surface-muted);
 }
 
 .body {
@@ -57,12 +58,12 @@
   gap: 1rem;
   font-size: 0.86rem;
   line-height: 1.5;
-  color: #334155;
+  color: var(--color-ink-secondary);
 }
 
 .lead {
   margin: 0;
-  color: #0f172a;
+  color: var(--color-ink);
 }
 
 .section {
@@ -77,7 +78,7 @@
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #64748b;
+  color: var(--color-ink-subtle);
 }
 
 .note {
@@ -95,13 +96,13 @@
 .table td {
   text-align: left;
   padding: 0.35rem 0.5rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .table th {
   font-size: 0.72rem;
-  color: #64748b;
-  background: #f8fafc;
+  color: var(--color-ink-subtle);
+  background: var(--color-surface-subtle);
 }
 
 .num {
@@ -120,8 +121,8 @@
 }
 
 .disclaimer {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
   border-radius: 10px;
   padding: 0.75rem 0.85rem;
   display: flex;
@@ -135,6 +136,6 @@
 }
 
 .attrib {
-  color: #64748b;
+  color: var(--color-ink-subtle);
   font-size: 0.72rem;
 }

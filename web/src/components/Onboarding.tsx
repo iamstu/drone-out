@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import styles from "./Onboarding.module.css";
 
 const STORAGE_KEY = "droneout:onboarding:dismissed:v1";
@@ -12,12 +12,12 @@ function isInitiallyDismissed(): boolean {
   }
 }
 
-export function Onboarding() {
+export function Onboarding(): ReactElement | null {
   const [dismissed, setDismissed] = useState<boolean>(isInitiallyDismissed);
 
   if (dismissed) return null;
 
-  const handleDismiss = () => {
+  const handleDismiss = (): void => {
     setDismissed(true);
     try {
       localStorage.setItem(STORAGE_KEY, "1");
@@ -30,8 +30,8 @@ export function Onboarding() {
     <aside className={styles.card} aria-label="Quick start guide">
       <div className={styles.lines}>
         <p>
-          <strong>Green ✓</strong> = open launch spots ·{" "}
-          <strong>Grey ✕</strong> = no-fly (tap to see why)
+          <strong>Green &#x2713;</strong> = open launch spots |{" "}
+          <strong>Grey &#x2715;</strong> = no-fly (tap to see why)
         </p>
         <p>
           Tap any pin for plain-language reasons, clear circle &amp; 6-hour wind

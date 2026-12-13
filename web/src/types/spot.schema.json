@@ -225,12 +225,12 @@
             }
           ],
           "default": null,
-          "description": "Weighted 0\u2013100 suitability score; null when nofly.",
+          "description": "Weighted 0-100 suitability score; null when nofly.",
           "title": "Score"
         },
         "subscores": {
           "$ref": "#/$defs/Subscores",
-          "description": "Per-factor 0\u20131 breakdown from droneout.score."
+          "description": "Per-factor 0-1 breakdown from droneout.score."
         },
         "reasons": {
           "description": "Up to 6 ordered reasons shown directly in the SpotSheet UI.",
@@ -359,7 +359,7 @@
           "description": "Nearest mapped restroom, water, and parking distances."
         },
         "nearbyPlaces": {
-          "description": "Up to 3 nearest open caf\u00e9s, restaurants, breweries, or hobby shops <=600 m.",
+          "description": "Up to 3 nearest open cafes, restaurants, breweries, or hobby shops <=600 m.",
           "items": {
             "$ref": "#/$defs/NearbyPlace"
           },
@@ -405,10 +405,10 @@
     },
     "Subscores": {
       "additionalProperties": false,
-      "description": "Normalized 0\u20131 factor scores from droneout.score; weighted by config.SCORE_WEIGHTS.",
+      "description": "Normalized 0-1 factor scores from droneout.score; weighted by config.SCORE_WEIGHTS.",
       "properties": {
         "open": {
-          "description": "Clear launch radius scaled over 12\u201365 m.",
+          "description": "Clear launch radius scaled over 12-65 m.",
           "maximum": 1.0,
           "minimum": 0.0,
           "title": "Open",
@@ -422,14 +422,14 @@
           "type": "number"
         },
         "power": {
-          "description": "Worst of power-line (25\u2013150 m) and tower (10\u201380 m) clearance.",
+          "description": "Worst of power-line (25-150 m) and tower (10-80 m) clearance.",
           "maximum": 1.0,
           "minimum": 0.0,
           "title": "Power",
           "type": "number"
         },
         "buildings": {
-          "description": "Tallest building within 100 m scaled over 8\u201330 m.",
+          "description": "Tallest building within 100 m scaled over 8-30 m.",
           "maximum": 1.0,
           "minimum": 0.0,
           "title": "Buildings",
@@ -450,7 +450,7 @@
           "type": "number"
         },
         "slope": {
-          "description": "90th-percentile launch slope scaled over 2\u201310 deg.",
+          "description": "90th-percentile launch slope scaled over 2-10 deg.",
           "maximum": 1.0,
           "minimum": 0.0,
           "title": "Slope",

@@ -1,11 +1,12 @@
 import type { NwsGrid } from "../types/spot";
+import { TIME_MS, URLS } from "./constants";
 
-export interface NwsGridValue {
+interface NwsGridValue {
   validTime: string;
   value: number | null;
 }
 
-export interface NwsSeries {
+interface NwsSeries {
   uom?: string;
   values: NwsGridValue[];
 }
@@ -31,21 +32,19 @@ export interface HourlyWind {
   precipPct: number | null; // Precipitation probability (%); >=50 triggers weather alert
 }
 
-/** Parsed & cached 6-hour forecast for a single NWS grid cell. */
+/** Parsed & cached forecast for a single NWS grid cell. */
 export interface GridForecast {
   gridKey: string; // "OFFICE/x,y" (e.g. "BOU/63,100")
   fetchedAtMs: number; // Client timestamp used for 15-minute cache TTL
-  hours: HourlyWind[]; // Next 6 hourly slots starting at current floor hour
+  hours: HourlyWind[]; // Next 12 hourly slots starting at current floor hour
 }
 
 const KMH_TO_MPH = 0.621371;
 const KT_TO_MPH = 1.15078;
 const MS_TO_MPH = 2.23694;
 const CACHE_TTL_MS = 15 * 60 * 1000; // NWS grid forecasts update ~hourly; 15m avoids repeat hits
-const FETCH_TIMEOUT_MS = 10_000;
 const MAX_CONCURRENCY = 4; // Stay polite to public api.weather.gov rate limits
 const STORAGE_PREFIX = "droneout:nws:v2:"; // v2 stores 12h slots for best-window scanning
-
 const COMPASS_8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
 
 export function gridKey(grid: NwsGrid): string {
@@ -60,212 +59,247 @@ export function cToF(celsius: number): number {
   return (celsius * 9) / 5 + 32;
 }
 
-export function degToCompass(deg: number): string {
-  const norm = ((deg % 360) + 360) % 360;
-  const idx = Math.round(norm / 45) % 8;
-  return COMPASS_8[idx] ?? "N";
+export function degToCompass(degrees: number): string {
+  const normalizedDegrees = ((degrees % 360) + 360) % 360;
+  return COMPASS_8[Math.round(normalizedDegrees / 45) % 8] ?? "N";
 }
 
 /** Parse ISO-8601 duration strings used by NWS (e.g. PT1H, PT11H, P1D, P1DT6H). */
-export function parseIsoDurationHours(dur: string): number {
-  const match = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/.exec(dur.trim());
+export function parseIsoDurationHours(duration: string): number {
+  const match = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/.exec(
+    duration.trim(),
+  );
   if (!match) return 1;
-  const days = match[1] ? Number(match[1]) : 0;
-  const hours = match[2] ? Number(match[2]) : 0;
-  const mins = match[3] ? Number(match[3]) : 0;
-  const total = days * 24 + hours + mins / 60;
+  const total =
+    Number(match[1] ?? 0) * 24 +
+    Number(match[2] ?? 0) +
+    Number(match[3] ?? 0) / 60;
   return total > 0 ? total : 1;
 }
 
-function convertSpeedToMph(val: number, uom?: string): number {
-  if (!uom || uom.includes("km_h")) return kmhToMph(val);
-  if (uom.includes("kt")) return val * KT_TO_MPH;
-  if (uom.includes("m_s")) return val * MS_TO_MPH;
-  return val;
+function convertSpeedToMph(value: number, unitOfMeasure?: string): number {
+  if (!unitOfMeasure || unitOfMeasure.includes("km_h")) return kmhToMph(value);
+  if (unitOfMeasure.includes("kt")) return value * KT_TO_MPH;
+  if (unitOfMeasure.includes("m_s")) return value * MS_TO_MPH;
+  return value;
 }
 
-function convertTempToF(val: number, uom?: string): number {
-  if (!uom || uom.includes("degC")) return cToF(val);
-  return val;
+function convertTempToF(value: number, unitOfMeasure?: string): number {
+  return !unitOfMeasure || unitOfMeasure.includes("degC") ? cToF(value) : value;
 }
 
-function floorToHourMs(ms: number): number {
-  const hourMs = 3_600_000;
-  return Math.floor(ms / hourMs) * hourMs;
+function parseValidWindow(validTime: string): [number, number] | null {
+  const [startText, durationText] = validTime.split("/");
+  const startMs = startText ? Date.parse(startText) : NaN;
+  if (!Number.isFinite(startMs)) return null;
+  return [
+    startMs,
+    startMs + parseIsoDurationHours(durationText ?? "PT1H") * TIME_MS.hour,
+  ];
+}
+
+function applyWindowToSlots(
+  values: (number | null)[],
+  slotMs: number[],
+  range: [number, number],
+  metricValue: number,
+): void {
+  for (let slotIndex = 0; slotIndex < slotMs.length; slotIndex++) {
+    const slotTime = slotMs[slotIndex];
+    if (slotTime !== undefined && slotTime >= range[0] && slotTime < range[1]) {
+      values[slotIndex] = metricValue;
+    }
+  }
 }
 
 function lookupHourlyValues(
   series: NwsSeries | undefined,
   slotMs: number[],
 ): (number | null)[] {
-  const out: (number | null)[] = slotMs.map(() => null);
-  if (!series?.values) return out;
-
-  for (const item of series.values) {
+  const values: (number | null)[] = slotMs.map(() => null);
+  for (const item of series?.values ?? []) {
     if (item.value === null || !Number.isFinite(item.value)) continue;
-    const [startStr, durStr] = item.validTime.split("/");
-    if (!startStr) continue;
-    const startMs = Date.parse(startStr);
-    if (!Number.isFinite(startMs)) continue;
-    const durationMs = parseIsoDurationHours(durStr ?? "PT1H") * 3_600_000;
-    const endMs = startMs + durationMs;
-
-    for (let i = 0; i < slotMs.length; i++) {
-      const t = slotMs[i]!;
-      if (t >= startMs && t < endMs) {
-        out[i] = item.value;
-      }
-    }
+    const windowRange = parseValidWindow(item.validTime);
+    if (windowRange)
+      applyWindowToSlots(values, slotMs, windowRange, item.value);
   }
-  return out;
+  return values;
+}
+
+function mapOptionalNumber<T>(
+  value: number | null | undefined,
+  transform: (numericValue: number) => T,
+): T | null {
+  return value === null || value === undefined ? null : transform(value);
 }
 
 /** Parse a raw NWS `/gridpoints/{office}/{x},{y}` JSON response into hourly slots. */
 export function parseNwsGridForecast(
-  key: string,
   payload: NwsGridpointResponse,
   nowMs = Date.now(),
   hourCount = 12,
-): GridForecast {
-  const startMs = floorToHourMs(nowMs);
+): HourlyWind[] {
+  const startMs = Math.floor(nowMs / TIME_MS.hour) * TIME_MS.hour;
   const slotMs = Array.from(
     { length: hourCount },
-    (_, i) => startMs + i * 3_600_000,
+    (_, offset) => startMs + offset * TIME_MS.hour,
   );
   const props = payload.properties;
+  const speedSeries = lookupHourlyValues(props.windSpeed, slotMs);
+  const gustSeries = lookupHourlyValues(props.windGust, slotMs);
+  const dirSeries = lookupHourlyValues(props.windDirection, slotMs);
+  const tempSeries = lookupHourlyValues(props.temperature, slotMs);
+  const precipSeries = lookupHourlyValues(
+    props.probabilityOfPrecipitation,
+    slotMs,
+  );
 
-  const rawSpeed = lookupHourlyValues(props.windSpeed, slotMs);
-  const rawGust = lookupHourlyValues(props.windGust, slotMs);
-  const rawDir = lookupHourlyValues(props.windDirection, slotMs);
-  const rawTemp = lookupHourlyValues(props.temperature, slotMs);
-  const rawPrecip = lookupHourlyValues(props.probabilityOfPrecipitation, slotMs);
+  return slotMs.map((timeMs, slotIndex) => ({
+    timeMs,
+    speedMph: mapOptionalNumber(speedSeries[slotIndex], (rawSpeed) =>
+      Math.round(convertSpeedToMph(rawSpeed, props.windSpeed?.uom)),
+    ),
+    gustMph: mapOptionalNumber(gustSeries[slotIndex], (rawGust) =>
+      Math.round(convertSpeedToMph(rawGust, props.windGust?.uom)),
+    ),
+    dirDeg: mapOptionalNumber(dirSeries[slotIndex], Math.round),
+    dirCompass: mapOptionalNumber(dirSeries[slotIndex], degToCompass),
+    tempF: mapOptionalNumber(tempSeries[slotIndex], (rawTemp) =>
+      Math.round(convertTempToF(rawTemp, props.temperature?.uom)),
+    ),
+    precipPct: mapOptionalNumber(precipSeries[slotIndex], Math.round),
+  }));
+}
 
-  const hours: HourlyWind[] = slotMs.map((timeMs, i) => {
-    const sp = rawSpeed[i];
-    const gu = rawGust[i];
-    const dr = rawDir[i];
-    const tp = rawTemp[i];
-    const pr = rawPrecip[i];
+function isFresh(
+  forecast: GridForecast | undefined,
+  nowMs: number,
+): forecast is GridForecast {
+  return Boolean(forecast && nowMs - forecast.fetchedAtMs < CACHE_TTL_MS);
+}
 
-    return {
-      timeMs,
-      speedMph:
-        sp !== null && sp !== undefined
-          ? Math.round(convertSpeedToMph(sp, props.windSpeed?.uom))
-          : null,
-      gustMph:
-        gu !== null && gu !== undefined
-          ? Math.round(convertSpeedToMph(gu, props.windGust?.uom))
-          : null,
-      dirDeg: dr !== null && dr !== undefined ? Math.round(dr) : null,
-      dirCompass: dr !== null && dr !== undefined ? degToCompass(dr) : null,
-      tempF:
-        tp !== null && tp !== undefined
-          ? Math.round(convertTempToF(tp, props.temperature?.uom))
-          : null,
-      precipPct: pr !== null && pr !== undefined ? Math.round(pr) : null,
-    };
-  });
+function isGridForecast(value: unknown): value is GridForecast {
+  if (typeof value !== "object" || value === null) return false;
+  return (
+    "gridKey" in value &&
+    typeof value.gridKey === "string" &&
+    "fetchedAtMs" in value &&
+    typeof value.fetchedAtMs === "number" &&
+    "hours" in value &&
+    Array.isArray(value.hours)
+  );
+}
+
+function readSessionCache(key: string, nowMs: number): GridForecast | null {
+  if (typeof sessionStorage === "undefined") return null;
+  try {
+    const cachedJson = sessionStorage.getItem(STORAGE_PREFIX + key);
+    if (!cachedJson) return null;
+    const parsed: unknown = JSON.parse(cachedJson);
+    return isGridForecast(parsed) && isFresh(parsed, nowMs) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSessionCache(forecast: GridForecast): void {
+  if (typeof sessionStorage === "undefined") return;
+  try {
+    sessionStorage.setItem(
+      STORAGE_PREFIX + forecast.gridKey,
+      JSON.stringify(forecast),
+    );
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
+async function fetchNwsGridJson(grid: NwsGrid): Promise<NwsGridpointResponse> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIME_MS.fetchTimeout);
+  const url = `${URLS.nwsApiBase}/gridpoints/${grid.office}/${grid.x},${grid.y}`;
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: "application/geo+json" },
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`NWS API returned ${response.status}`);
+    return (await response.json()) as NwsGridpointResponse;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+interface WindClient {
+  getCached: (grid: NwsGrid) => GridForecast | null;
+  fetchForecast: (grid: NwsGrid) => Promise<GridForecast>;
+}
+
+/** Create an isolated NWS wind client with its own cache and concurrency limiter. */
+function createWindClient(): WindClient {
+  const memoryCache = new Map<string, GridForecast>();
+  const inflight = new Map<string, Promise<GridForecast>>();
+  let activeRequests = 0;
+  const waiting: (() => void)[] = [];
+
+  async function runLimited<T>(task: () => Promise<T>): Promise<T> {
+    if (activeRequests >= MAX_CONCURRENCY) {
+      await new Promise<void>((resolve) => waiting.push(resolve));
+    }
+    activeRequests += 1;
+    try {
+      return await task();
+    } finally {
+      activeRequests -= 1;
+      waiting.shift()?.();
+    }
+  }
+
+  function readCached(key: string): GridForecast | null {
+    const nowMs = Date.now();
+    const memoryHit = memoryCache.get(key);
+    if (isFresh(memoryHit, nowMs)) return memoryHit;
+    const stored = readSessionCache(key, nowMs);
+    if (stored) memoryCache.set(key, stored);
+    return stored;
+  }
+
+  function fetchForecast(grid: NwsGrid): Promise<GridForecast> {
+    const key = gridKey(grid);
+    const cached = readCached(key);
+    if (cached) return Promise.resolve(cached);
+    const existing = inflight.get(key);
+    if (existing) return existing;
+
+    const promise = runLimited(async () => {
+      const nowMs = Date.now();
+      const hours = parseNwsGridForecast(await fetchNwsGridJson(grid), nowMs);
+      const forecast: GridForecast = {
+        gridKey: key,
+        fetchedAtMs: nowMs,
+        hours,
+      };
+      memoryCache.set(key, forecast);
+      writeSessionCache(forecast);
+      return forecast;
+    }).finally(() => inflight.delete(key));
+
+    inflight.set(key, promise);
+    return promise;
+  }
 
   return {
-    gridKey: key,
-    fetchedAtMs: nowMs,
-    hours,
+    getCached: (grid) => readCached(gridKey(grid)),
+    fetchForecast,
   };
 }
 
-// --- Client cache + concurrency-limited fetcher ---
-
-const memoryCache = new Map<string, GridForecast>();
-const inflight = new Map<string, Promise<GridForecast>>();
-let activeRequests = 0;
-const queue: (() => void)[] = [];
-
-function readCached(key: string, nowMs = Date.now()): GridForecast | null {
-  const mem = memoryCache.get(key);
-  if (mem && nowMs - mem.fetchedAtMs < CACHE_TTL_MS) {
-    return mem;
-  }
-  if (typeof sessionStorage !== "undefined") {
-    try {
-      const raw = sessionStorage.getItem(STORAGE_PREFIX + key);
-      if (raw) {
-        const parsed = JSON.parse(raw) as GridForecast;
-        if (nowMs - parsed.fetchedAtMs < CACHE_TTL_MS) {
-          memoryCache.set(key, parsed);
-          return parsed;
-        }
-      }
-    } catch {
-      // Ignore storage quota or private-mode errors
-    }
-  }
-  return null;
-}
-
-function writeCached(forecast: GridForecast): void {
-  memoryCache.set(forecast.gridKey, forecast);
-  if (typeof sessionStorage !== "undefined") {
-    try {
-      sessionStorage.setItem(
-        STORAGE_PREFIX + forecast.gridKey,
-        JSON.stringify(forecast),
-      );
-    } catch {
-      // Ignore storage errors
-    }
-  }
-}
-
-async function runWithLimit<T>(task: () => Promise<T>): Promise<T> {
-  if (activeRequests >= MAX_CONCURRENCY) {
-    await new Promise<void>((resolve) => queue.push(resolve));
-  }
-  activeRequests += 1;
-  try {
-    return await task();
-  } finally {
-    activeRequests -= 1;
-    const next = queue.shift();
-    if (next) next();
-  }
-}
+const defaultWindClient = createWindClient();
 
 export function getCachedGridForecast(grid: NwsGrid): GridForecast | null {
-  return readCached(gridKey(grid));
+  return defaultWindClient.getCached(grid);
 }
 
-export async function fetchGridForecast(grid: NwsGrid): Promise<GridForecast> {
-  const key = gridKey(grid);
-  const cached = readCached(key);
-  if (cached) return cached;
-
-  const existing = inflight.get(key);
-  if (existing) return existing;
-
-  const promise = runWithLimit(async () => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-    try {
-      const url = `https://api.weather.gov/gridpoints/${grid.office}/${grid.x},${grid.y}`;
-      const resp = await fetch(url, {
-        headers: { Accept: "application/geo+json" },
-        signal: controller.signal,
-      });
-      if (!resp.ok) {
-        throw new Error(`NWS API returned ${resp.status}`);
-      }
-      const data = (await resp.json()) as NwsGridpointResponse;
-      const parsed = parseNwsGridForecast(key, data);
-      writeCached(parsed);
-      return parsed;
-    } finally {
-      clearTimeout(timer);
-    }
-  }).finally(() => {
-    inflight.delete(key);
-  });
-
-  inflight.set(key, promise);
-  return promise;
+export function fetchGridForecast(grid: NwsGrid): Promise<GridForecast> {
+  return defaultWindClient.fetchForecast(grid);
 }

@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { DRONE_CLASS_META, type DroneClass } from "../lib/flyability";
 import styles from "./DroneClassToggle.module.css";
 
@@ -8,27 +9,30 @@ interface DroneClassToggleProps {
 
 const CLASSES: DroneClass[] = ["mini", "standard"];
 
-export function DroneClassToggle({ value, onChange }: DroneClassToggleProps) {
+export function DroneClassToggle({
+  value,
+  onChange,
+}: DroneClassToggleProps): ReactElement {
   return (
     <div
       className={styles.group}
       role="group"
       aria-label="Drone weight class for wind limits"
     >
-      {CLASSES.map((cls) => {
-        const meta = DRONE_CLASS_META[cls];
-        const active = value === cls;
+      {CLASSES.map((droneClass) => {
+        const classMeta = DRONE_CLASS_META[droneClass];
+        const isActive = value === droneClass;
         return (
           <button
-            key={cls}
+            key={droneClass}
             type="button"
-            className={`${styles.btn} ${active ? styles.active : ""}`}
-            aria-pressed={active}
-            onClick={() => onChange(cls)}
-            title={`${meta.label} (${meta.subtitle}) — gusts <${meta.goodMax} mph good, >${meta.marginalMax} mph no-fly`}
+            className={`${styles.btn} ${isActive ? styles.active : ""}`}
+            aria-pressed={isActive}
+            onClick={() => onChange(droneClass)}
+            title={`${classMeta.label} (${classMeta.subtitle}) - gusts <${classMeta.goodMax} mph good, >${classMeta.marginalMax} mph no-fly`}
           >
-            <span>{meta.label}</span>
-            <span className={styles.sub}>{meta.subtitle}</span>
+            <span>{classMeta.label}</span>
+            <span className={styles.sub}>{classMeta.subtitle}</span>
           </button>
         );
       })}

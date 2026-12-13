@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import styles from "./LayerToggle.module.css";
 
 /** Toggleable map overlays controlled by LayerToggle and reflected in MapView & Legend. */
@@ -33,7 +33,10 @@ const ITEMS: { key: keyof LayerVisibility; label: string; hint: string }[] = [
   },
 ];
 
-export function LayerToggle({ layers, onChange }: LayerToggleProps) {
+export function LayerToggle({
+  layers,
+  onChange,
+}: LayerToggleProps): ReactElement {
   const [open, setOpen] = useState(false);
 
   return (
@@ -43,9 +46,9 @@ export function LayerToggle({ layers, onChange }: LayerToggleProps) {
         className={styles.trigger}
         aria-expanded={open}
         aria-controls="map-layers-popover"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen((wasOpen) => !wasOpen)}
       >
-        Layers {open ? "▴" : "▾"}
+        Layers {open ? "\u25B4" : "\u25BE"}
       </button>
 
       {open && (
@@ -60,8 +63,8 @@ export function LayerToggle({ layers, onChange }: LayerToggleProps) {
               <input
                 type="checkbox"
                 checked={layers[item.key]}
-                onChange={(e) =>
-                  onChange({ ...layers, [item.key]: e.target.checked })
+                onChange={(event) =>
+                  onChange({ ...layers, [item.key]: event.target.checked })
                 }
               />
               <span className={styles.text}>

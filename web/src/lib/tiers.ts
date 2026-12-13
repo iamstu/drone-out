@@ -1,7 +1,8 @@
 import type { Kind, Tier } from "../types/spot";
+import { COLORS } from "./constants";
 
 /** Visual styling for each rating tier; pairs color with a non-color symbol for accessibility. */
-export interface TierMeta {
+interface TierMeta {
   label: string;
   symbol: string; // Rendered inside MapLibre circles and SpotList/SpotSheet badges
   color: string;
@@ -12,38 +13,39 @@ export interface TierMeta {
 export const TIER_META: Record<Tier, TierMeta> = {
   great: {
     label: "Great",
-    symbol: "✓",
-    color: "#15803d",
-    bg: "#dcfce7",
-    border: "#86efac",
+    symbol: "\u2713",
+    color: COLORS.good,
+    bg: COLORS.goodBg,
+    border: COLORS.goodBorder,
   },
   ok: {
     label: "OK",
     symbol: "!",
-    color: "#b45309",
-    bg: "#fef3c7",
-    border: "#fcd34d",
+    color: COLORS.warn,
+    bg: COLORS.warnBg,
+    border: COLORS.warnBorder,
   },
   poor: {
     label: "Poor",
-    symbol: "−",
-    color: "#b91c1c",
-    bg: "#fee2e2",
-    border: "#fca5a5",
+    symbol: "-",
+    color: COLORS.dangerDark,
+    bg: COLORS.dangerBg,
+    border: COLORS.dangerBorder,
   },
   nofly: {
     label: "No-fly",
-    symbol: "✕",
-    color: "#475569",
-    bg: "#e2e8f0",
-    border: "#cbd5e1",
+    symbol: "\u2715",
+    color: COLORS.inkMuted,
+    bg: COLORS.border,
+    border: COLORS.borderStrong,
   },
 };
 
-export const CLUB_FIELD_COLOR = "#1d4ed8";
+export const CLUB_FIELD_COLOR = COLORS.club;
+export const CLUB_FIELD_SYMBOL = "\u2605";
 
 export function spotBadgeSymbol(tier: Tier, kind: Kind): string {
-  if (kind === "club_field" && tier !== "nofly") return "★";
+  if (kind === "club_field" && tier !== "nofly") return CLUB_FIELD_SYMBOL;
   return TIER_META[tier].symbol;
 }
 

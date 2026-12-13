@@ -45,9 +45,7 @@ describe("wind parsing utilities", () => {
         },
         windDirection: {
           uom: "wmoUnit:degree_(angle)",
-          values: [
-            { validTime: "2026-12-11T13:00:00+00:00/PT6H", value: 315 },
-          ],
+          values: [{ validTime: "2026-12-11T13:00:00+00:00/PT6H", value: 315 }],
         },
         temperature: {
           uom: "wmoUnit:degC",
@@ -61,16 +59,16 @@ describe("wind parsing utilities", () => {
     };
 
     const nowMs = Date.parse("2026-12-11T13:20:00Z");
-    const parsed = parseNwsGridForecast("BOU/63,100", payload, nowMs, 6);
-    expect(parsed.hours).toHaveLength(6);
-    expect(parsed.hours[0]?.speedMph).toBe(10);
-    expect(parsed.hours[0]?.gustMph).toBe(15);
-    expect(parsed.hours[0]?.dirCompass).toBe("NW");
-    expect(parsed.hours[0]?.tempF).toBe(32);
-    expect(parsed.hours[0]?.precipPct).toBe(60);
+    const hours = parseNwsGridForecast(payload, nowMs, 6);
+    expect(hours).toHaveLength(6);
+    expect(hours[0]?.speedMph).toBe(10);
+    expect(hours[0]?.gustMph).toBe(15);
+    expect(hours[0]?.dirCompass).toBe("NW");
+    expect(hours[0]?.tempF).toBe(32);
+    expect(hours[0]?.precipPct).toBe(60);
 
     // Hour +2 (15:00Z) transitions to 20 mph speed and null gust
-    expect(parsed.hours[2]?.speedMph).toBe(20);
-    expect(parsed.hours[2]?.gustMph).toBeNull();
+    expect(hours[2]?.speedMph).toBe(20);
+    expect(hours[2]?.gustMph).toBeNull();
   });
 });

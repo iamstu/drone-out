@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { TIME_MS } from "../lib/constants";
 
 /** Browser GPS coordinates from navigator.geolocation; used for distance sort & map dot. */
 export interface UserLocation {
@@ -6,7 +7,7 @@ export interface UserLocation {
   lat: number;
 }
 
-export interface GeolocationState {
+interface GeolocationState {
   location: UserLocation | null;
   loading: boolean;
   error: string | null; // Shown as a non-blocking banner if permission denied or unavailable
@@ -26,22 +27,26 @@ export function useGeolocation(): GeolocationState {
     setLoading(true);
     setError(null);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      (position) => {
         setLocation({
-          lon: pos.coords.longitude,
-          lat: pos.coords.latitude,
+          lon: position.coords.longitude,
+          lat: position.coords.latitude,
         });
         setLoading(false);
       },
-      (err) => {
+      (geoError) => {
         setError(
-          err.code === err.PERMISSION_DENIED
-            ? "Location permission denied — centered on Fort Collins."
+          geoError.code === geoError.PERMISSION_DENIED
+            ? "Location permission denied - centered on Fort Collins."
             : "Could not determine your location.",
         );
         setLoading(false);
       },
-      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 },
+      {
+        enableHighAccuracy: false,
+        timeout: TIME_MS.fetchTimeout,
+        maximumAge: 60_000,
+      },
     );
   }, []);
 

@@ -1,62 +1,113 @@
+import type { ReactElement } from "react";
+import type { GridWindEntry } from "../hooks/useWind";
 import {
   DRONE_CLASS_META,
+  WIND_STATUS_META,
   evaluateHourFlyability,
   findBestFlightWindow,
   type DroneClass,
-  type WindStatus,
 } from "../lib/flyability";
-import type { GridForecast } from "../lib/wind";
+import type { HourlyWind } from "../lib/wind";
 import styles from "./WindStrip.module.css";
 
 interface WindStripProps {
-  forecast: GridForecast | undefined;
-  loading: boolean;
-  error: string | undefined;
+  windEntry: GridWindEntry | undefined;
   droneClass: DroneClass;
   onRetry: () => void;
 }
 
-const STATUS_LABEL: Record<WindStatus, string> = {
-  good: "Good wind",
-  marginal: "Marginal wind",
-  nofly: "Too windy",
-};
+function formatHour(timestampMs: number): string {
+  return new Date(timestampMs).toLocaleTimeString([], { hour: "numeric" });
+}
 
-const STATUS_SYMBOL: Record<WindStatus, string> = {
-  good: "✓",
-  marginal: "!",
-  nofly: "✕",
-};
+function formatCurrentWind(hour: HourlyWind): string {
+  const speed = hour.speedMph !== null ? `${hour.speedMph}` : "-";
+  const gust = hour.gustMph !== null ? ` / ${hour.gustMph}` : "";
+  const compassDirection = hour.dirCompass ? ` ${hour.dirCompass}` : "";
+  return `${speed}${gust} mph${compassDirection}`;
+}
 
-function formatHour(ms: number, index?: number): string {
-  if (index === 0) return "Now";
-  return new Date(ms).toLocaleTimeString([], {
-    hour: "numeric",
-  });
+function WindHourSlot({
+  hour,
+  isNow,
+  droneClass,
+}: {
+  hour: HourlyWind;
+  isNow: boolean;
+  droneClass: DroneClass;
+}): ReactElement {
+  const evalResult = evaluateHourFlyability(hour, droneClass);
+  return (
+    <div className={styles.slot} role="listitem">
+      <span className={styles.hour}>
+        {isNow ? "Now" : formatHour(hour.timeMs)}
+      </span>
+      <span className={`${styles.chip} ${styles[evalResult.status]}`}>
+        {evalResult.effectiveMph !== null ? `${evalResult.effectiveMph}` : "-"}
+        <small> mph</small>
+      </span>
+      <span className={styles.sub}>
+        {hour.dirCompass ?? "-"} |{" "}
+        {hour.tempF !== null ? `${hour.tempF}\u00B0` : "-"}
+      </span>
+      <span className={styles.precip}>
+        {hour.precipPct !== null ? `${hour.precipPct}% rain` : ""}
+      </span>
+    </div>
+  );
+}
+
+function BestWindowCallout({
+  hours,
+  droneClass,
+}: {
+  hours: HourlyWind[];
+  droneClass: DroneClass;
+}): ReactElement {
+  const bestWindow = findBestFlightWindow(hours, droneClass);
+  if (!bestWindow) {
+    return (
+      <div className={styles.bestWindow}>
+        <span>
+          <strong>Next 12h:</strong> No calm daylight window for{" "}
+          {DRONE_CLASS_META[droneClass].label}
+        </span>
+      </div>
+    );
+  }
+  const startLabel = bestWindow.isNow ? "Now" : formatHour(bestWindow.startMs);
+  return (
+    <div className={styles.bestWindow}>
+      <span>
+        <strong>Best daylight window (12h):</strong> {startLabel}-
+        {formatHour(bestWindow.endMs)} | gusts &lt;= {bestWindow.maxGustMph} mph
+      </span>
+    </div>
+  );
 }
 
 export function WindStrip({
-  forecast,
-  loading,
-  error,
+  windEntry,
   droneClass,
   onRetry,
-}: WindStripProps) {
-  const classMeta = DRONE_CLASS_META[droneClass];
+}: WindStripProps): ReactElement | null {
+  if (!windEntry) return null;
 
-  if (loading && !forecast) {
+  if (windEntry.status === "loading") {
     return (
       <div className={styles.box} aria-busy="true">
-        <p className={styles.loading}>Fetching live NOAA/NWS wind forecast…</p>
+        <p className={styles.loading}>
+          Fetching live NOAA/NWS wind forecast...
+        </p>
       </div>
     );
   }
 
-  if (error && !forecast) {
+  if (windEntry.status === "error") {
     return (
       <div className={`${styles.box} ${styles.errorBox}`} role="alert">
         <p className={styles.errorText}>
-          Wind unavailable — check a forecast before flying.
+          Wind unavailable - check a forecast before flying.
         </p>
         <button type="button" className={styles.retryBtn} onClick={onRetry}>
           Retry
@@ -65,50 +116,37 @@ export function WindStrip({
     );
   }
 
-  if (!forecast || forecast.hours.length === 0) {
-    return null;
-  }
+  const { forecast } = windEntry;
+  const nowHour = forecast.hours[0];
+  if (!nowHour) return null;
 
-  const nowHour = forecast.hours[0]!;
-  const nowEval = evaluateHourFlyability(nowHour, droneClass);
-  const bestWindow = findBestFlightWindow(forecast.hours, droneClass);
+  const classMeta = DRONE_CLASS_META[droneClass];
+  const currentEvaluation = evaluateHourFlyability(nowHour, droneClass);
   const stripHours = forecast.hours.slice(0, 6);
 
   return (
     <div className={styles.box}>
       <div className={styles.summary}>
-        <span className={`${styles.statusPill} ${styles[nowEval.status]}`}>
-          <span aria-hidden="true">{STATUS_SYMBOL[nowEval.status]}</span>
+        <span
+          className={`${styles.statusPill} ${styles[currentEvaluation.status]}`}
+        >
+          <span aria-hidden="true">
+            {WIND_STATUS_META[currentEvaluation.status].symbol}
+          </span>
           <span>
-            {STATUS_LABEL[nowEval.status]} ({classMeta.label})
+            {WIND_STATUS_META[currentEvaluation.status].label} (
+            {classMeta.label})
           </span>
         </span>
-        <span className={styles.currentNums}>
-          {nowHour.speedMph !== null ? `${nowHour.speedMph}` : "–"}
-          {nowHour.gustMph !== null ? ` / ${nowHour.gustMph}` : ""} mph
-          {nowHour.dirCompass ? ` ${nowHour.dirCompass}` : ""}
-        </span>
+        <span className={styles.currentNums}>{formatCurrentWind(nowHour)}</span>
       </div>
 
-      <div className={styles.bestWindow}>
-        {bestWindow ? (
-          <span>
-            <strong>Best daylight window (12h):</strong>{" "}
-            {bestWindow.isNow ? "Now" : formatHour(bestWindow.startMs)}–
-            {formatHour(bestWindow.endMs)} · gusts ≤ {bestWindow.maxGustMph} mph
-          </span>
-        ) : (
-          <span>
-            <strong>Next 12h:</strong> No calm daylight window for{" "}
-            {classMeta.label}
-          </span>
-        )}
-      </div>
+      <BestWindowCallout hours={forecast.hours} droneClass={droneClass} />
 
-      {nowEval.alerts.length > 0 && (
+      {currentEvaluation.alerts.length > 0 && (
         <ul className={styles.alerts}>
-          {nowEval.alerts.map((a, i) => (
-            <li key={i}>{a}</li>
+          {currentEvaluation.alerts.map((alert) => (
+            <li key={alert}>{alert}</li>
           ))}
         </ul>
       )}
@@ -118,30 +156,20 @@ export function WindStrip({
         role="list"
         aria-label="6-hour wind forecast"
       >
-        {stripHours.map((h, i) => {
-          const ev = evaluateHourFlyability(h, droneClass);
-          return (
-            <div key={h.timeMs} className={styles.slot} role="listitem">
-              <span className={styles.hour}>{formatHour(h.timeMs, i)}</span>
-              <span className={`${styles.chip} ${styles[ev.status]}`}>
-                {ev.effectiveMph !== null ? `${ev.effectiveMph}` : "–"}
-                <small> mph</small>
-              </span>
-              <span className={styles.sub}>
-                {h.dirCompass ?? "–"} · {h.tempF !== null ? `${h.tempF}°` : "–"}
-              </span>
-              <span className={styles.precip}>
-                {h.precipPct !== null ? `${h.precipPct}% rain` : ""}
-              </span>
-            </div>
-          );
-        })}
+        {stripHours.map((hour, index) => (
+          <WindHourSlot
+            key={hour.timeMs}
+            hour={hour}
+            isNow={index === 0}
+            droneClass={droneClass}
+          />
+        ))}
       </div>
 
       <p className={styles.footnote}>
-        NOAA/NWS {forecast.gridKey} surface wind (33 ft) — expect stronger gusts
+        NOAA/NWS {forecast.gridKey} surface wind (33 ft) - expect stronger gusts
         at flight altitude. {classMeta.label} limits: &lt;{classMeta.goodMax}{" "}
-        good, {classMeta.goodMax}–{classMeta.marginalMax} marginal, &gt;
+        good, {classMeta.goodMax}-{classMeta.marginalMax} marginal, &gt;
         {classMeta.marginalMax} mph no-fly.
       </p>
     </div>

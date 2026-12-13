@@ -5,8 +5,8 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.65rem 1rem;
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
   z-index: 10;
 }
 
@@ -22,8 +22,8 @@
   width: 2rem;
   height: 2rem;
   border-radius: 10px;
-  background: #15803d;
-  color: #ffffff;
+  background: var(--color-good);
+  color: var(--color-surface);
   font-size: 1.15rem;
   font-weight: 700;
 }
@@ -37,7 +37,7 @@
 
 .city {
   font-size: 0.75rem;
-  color: #64748b;
+  color: var(--color-ink-subtle);
 }
 
 .controls {
@@ -53,17 +53,17 @@
   width: 210px;
   max-width: 100%;
   padding: 0.4rem 0.7rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--color-border-strong);
   border-radius: 8px;
   font-size: 0.85rem;
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--color-surface-subtle);
+  color: var(--color-ink);
 }
 
 .search:focus {
-  outline: 2px solid #15803d;
+  outline: 2px solid var(--color-good);
   outline-offset: 1px;
-  background: #ffffff;
+  background: var(--color-surface);
 }
 
 .pills {
@@ -78,26 +78,26 @@
   gap: 0.3rem;
   padding: 0.32rem 0.6rem;
   border-radius: 999px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #334155;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-ink-secondary);
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .pill:hover {
-  background: #f1f5f9;
+  background: var(--color-surface-muted);
 }
 
 .active {
-  background: #0f172a;
-  color: #ffffff;
-  border-color: #0f172a;
+  background: var(--color-ink);
+  color: var(--color-surface);
+  border-color: var(--color-ink);
 }
 
 .active:hover {
-  background: #1e293b;
+  background: var(--color-ink-strong);
 }
 
 .flyNowBtn {
@@ -106,17 +106,17 @@
   gap: 0.35rem;
   padding: 0.34rem 0.7rem;
   border-radius: 9px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #0f172a;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-ink);
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
 }
 
 .flyNowBtn:hover:not(:disabled) {
-  background: #f0fdf4;
-  border-color: #86efac;
+  background: var(--color-good-bg-soft);
+  border-color: var(--color-good-border);
 }
 
 .flyNowBtn:disabled {
@@ -125,14 +125,14 @@
 }
 
 .flyNowActive {
-  background: #15803d;
-  border-color: #15803d;
-  color: #ffffff;
+  background: var(--color-good);
+  border-color: var(--color-good);
+  color: var(--color-surface);
 }
 
 .flyNowActive:hover:not(:disabled) {
-  background: #166534;
-  border-color: #166534;
+  background: var(--color-good-dark);
+  border-color: var(--color-good-dark);
 }
 
 .utilBtn {
@@ -141,17 +141,17 @@
   gap: 0.3rem;
   padding: 0.34rem 0.6rem;
   border-radius: 9px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #334155;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-ink-secondary);
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .utilBtn:hover:not(:disabled) {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--color-surface-muted);
+  color: var(--color-ink);
 }
 
 .utilBtn:disabled {
@@ -160,9 +160,9 @@
 }
 
 .utilActive {
-  border-color: #2563eb;
-  color: #1d4ed8;
-  background: #eff6ff;
+  border-color: var(--color-accent);
+  color: var(--color-club);
+  background: var(--color-accent-bg);
 }
 
 .count {

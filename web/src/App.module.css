@@ -9,7 +9,7 @@
   flex: 1;
   display: grid;
   place-items: center;
-  color: #475569;
+  color: var(--color-ink-muted);
   padding: 2rem;
 }
 
@@ -18,82 +18,6 @@
   display: flex;
   min-height: 0;
   position: relative;
-}
-
-.sidebar {
-  width: 390px;
-  max-width: 100%;
-  background: #f8fafc;
-  border-right: 1px solid #e2e8f0;
-  overflow-y: auto;
-  flex-shrink: 0;
-}
-
-.sheetHandle {
-  display: none;
-}
-
-.windBanner {
-  padding: 0.5rem 0.8rem;
-  background: #fef2f2;
-  color: #991b1b;
-  border-bottom: 1px solid #fecaca;
-  font-size: 0.78rem;
-  font-weight: 500;
-}
-
-.geoBanner {
-  padding: 0.45rem 0.8rem;
-  background: #eff6ff;
-  color: #1e40af;
-  border-bottom: 1px solid #bfdbfe;
-  font-size: 0.76rem;
-}
-
-.listHeader {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.55rem 0.8rem;
-  background: rgba(248, 250, 252, 0.94);
-  backdrop-filter: blur(6px);
-  border-bottom: 1px solid #e2e8f0;
-  font-size: 0.78rem;
-  color: #475569;
-}
-
-.sortToggle {
-  display: inline-flex;
-  background: #e2e8f0;
-  border-radius: 7px;
-  padding: 2px;
-  gap: 2px;
-}
-
-.sortToggle button {
-  border: none;
-  background: transparent;
-  color: #475569;
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 0.18rem 0.45rem;
-  border-radius: 5px;
-  cursor: pointer;
-}
-
-.sortOn {
-  background: #ffffff !important;
-  color: #0f172a !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-}
-
-.release {
-  color: #64748b;
-  font-size: 0.72rem;
 }
 
 .mapPane {
@@ -111,55 +35,5 @@
   .mapPane {
     flex: 1;
     min-height: 120px;
-  }
-
-  .sidebar {
-    width: 100%;
-    border-right: none;
-    border-top: 1px solid #cbd5e1;
-    border-radius: 14px 14px 0 0;
-    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
-    transition: height 0.2s ease;
-  }
-
-  .sheet_peek {
-    height: 18%;
-  }
-
-  .sheet_half {
-    height: 46%;
-  }
-
-  .sheet_full {
-    height: 82%;
-  }
-
-  .sheetHandle {
-    position: sticky;
-    top: 0;
-    z-index: 4;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.22rem;
-    padding: 0.4rem 0.75rem 0.35rem;
-    background: #ffffff;
-    border: none;
-    border-bottom: 1px solid #e2e8f0;
-    cursor: pointer;
-  }
-
-  .grabber {
-    width: 36px;
-    height: 4px;
-    border-radius: 999px;
-    background: #cbd5e1;
-  }
-
-  .handleLabel {
-    font-size: 0.7rem;
-    font-weight: 600;
-    color: #64748b;
   }
 }

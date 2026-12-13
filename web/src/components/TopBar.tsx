@@ -1,24 +1,37 @@
+import type { ReactElement } from "react";
 import type { DroneClass } from "../lib/flyability";
 import { DroneClassToggle } from "./DroneClassToggle";
 import styles from "./TopBar.module.css";
 
 export type TierFilter = "all" | "great" | "ok" | "club" | "nofly";
 
-interface TopBarProps {
+interface TopBarSearchProps {
   query: string;
   onQueryChange: (value: string) => void;
   filter: TierFilter;
   onFilterChange: (filter: TierFilter) => void;
   counts: Record<TierFilter, number>;
+}
+
+interface TopBarWindProps {
   droneClass: DroneClass;
-  onDroneClassChange: (cls: DroneClass) => void;
+  onDroneClassChange: (droneClass: DroneClass) => void;
   flyableNow: boolean;
   onFlyableNowChange: (enabled: boolean) => void;
-  windLoading: boolean;
-  windUnavailable: boolean;
+  loading: boolean;
+  unavailable: boolean;
+}
+
+interface TopBarLocationProps {
   locating: boolean;
   hasLocation: boolean;
   onLocate: () => void;
+}
+
+interface TopBarProps {
+  search: TopBarSearchProps;
+  wind: TopBarWindProps;
+  location: TopBarLocationProps;
   onOpenAbout: () => void;
 }
 
@@ -31,27 +44,16 @@ const FILTERS: { id: TierFilter; label: string }[] = [
 ];
 
 export function TopBar({
-  query,
-  onQueryChange,
-  filter,
-  onFilterChange,
-  counts,
-  droneClass,
-  onDroneClassChange,
-  flyableNow,
-  onFlyableNowChange,
-  windLoading,
-  windUnavailable,
-  locating,
-  hasLocation,
-  onLocate,
+  search,
+  wind,
+  location,
   onOpenAbout,
-}: TopBarProps) {
+}: TopBarProps): ReactElement {
   return (
     <header className={styles.bar}>
       <div className={styles.brand}>
         <span className={styles.logo} aria-hidden="true">
-          ◎
+          &#x25CE;
         </span>
         <div>
           <h1 className={styles.title}>Drone Out</h1>
@@ -60,54 +62,58 @@ export function TopBar({
       </div>
 
       <div className={styles.controls}>
-        <DroneClassToggle value={droneClass} onChange={onDroneClassChange} />
+        <DroneClassToggle
+          value={wind.droneClass}
+          onChange={wind.onDroneClassChange}
+        />
 
         <button
           type="button"
-          className={`${styles.flyNowBtn} ${flyableNow ? styles.flyNowActive : ""}`}
-          aria-pressed={flyableNow}
-          disabled={windUnavailable}
+          className={`${styles.flyNowBtn} ${wind.flyableNow ? styles.flyNowActive : ""}`}
+          aria-pressed={wind.flyableNow}
+          disabled={wind.unavailable}
           title={
-            windUnavailable
-              ? "Wind unavailable — static scores shown without live wind"
+            wind.unavailable
+              ? "Wind unavailable - static scores shown without live wind"
               : "Hide no-fly spots and sites currently too windy for your drone class"
           }
-          onClick={() => onFlyableNowChange(!flyableNow)}
+          onClick={() => wind.onFlyableNowChange(!wind.flyableNow)}
         >
-          <span aria-hidden="true">{windLoading ? "◌" : "≈"}</span>
-          <span>{windLoading ? "Checking wind…" : "Flyable now"}</span>
+          <span aria-hidden="true">{wind.loading ? "\u25CC" : "\u2248"}</span>
+          <span>{wind.loading ? "Checking wind..." : "Flyable now"}</span>
         </button>
 
         <button
           type="button"
-          className={`${styles.utilBtn} ${hasLocation ? styles.utilActive : ""}`}
-          disabled={locating}
-          onClick={onLocate}
+          className={`${styles.utilBtn} ${location.hasLocation ? styles.utilActive : ""}`}
+          disabled={location.locating}
+          onClick={location.onLocate}
           title="Center map and sort spots by distance from your location"
         >
-          <span aria-hidden="true">⌖</span>
-          <span>{locating ? "Locating…" : "Near me"}</span>
+          <span aria-hidden="true">&#x2316;</span>
+          <span>{location.locating ? "Locating..." : "Near me"}</span>
         </button>
 
         <input
           type="search"
           className={styles.search}
-          placeholder="Search parks or areas…"
+          placeholder="Search parks or areas..."
           aria-label="Search parks or areas"
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
+          value={search.query}
+          onChange={(event) => search.onQueryChange(event.target.value)}
         />
 
         <nav className={styles.pills} aria-label="Filter spots by rating">
-          {FILTERS.map((f) => (
+          {FILTERS.map((option) => (
             <button
-              key={f.id}
+              key={option.id}
               type="button"
-              className={`${styles.pill} ${filter === f.id ? styles.active : ""}`}
-              aria-pressed={filter === f.id}
-              onClick={() => onFilterChange(f.id)}
+              className={`${styles.pill} ${search.filter === option.id ? styles.active : ""}`}
+              aria-pressed={search.filter === option.id}
+              onClick={() => search.onFilterChange(option.id)}
             >
-              {f.label} <span className={styles.count}>{counts[f.id]}</span>
+              {option.label}{" "}
+              <span className={styles.count}>{search.counts[option.id]}</span>
             </button>
           ))}
         </nav>

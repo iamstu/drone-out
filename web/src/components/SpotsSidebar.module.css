@@ -1,0 +1,127 @@
+.sidebar {
+  width: 390px;
+  max-width: 100%;
+  background: var(--color-surface-subtle);
+  border-right: 1px solid var(--color-border);
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.sheetHandle {
+  display: none;
+}
+
+.windBanner {
+  padding: 0.5rem 0.8rem;
+  background: var(--color-danger-bg-soft);
+  color: var(--color-danger-deep);
+  border-bottom: 1px solid var(--color-danger-border-soft);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.geoBanner {
+  padding: 0.45rem 0.8rem;
+  background: var(--color-accent-bg);
+  color: var(--color-club-dark);
+  border-bottom: 1px solid #bfdbfe;
+  font-size: 0.76rem;
+}
+
+.listHeader {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.8rem;
+  background: rgba(248, 250, 252, 0.94);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.78rem;
+  color: var(--color-ink-muted);
+}
+
+.sortToggle {
+  display: inline-flex;
+  background: var(--color-border);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.sortToggle button {
+  border: none;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.18rem 0.45rem;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.sortOn {
+  background: var(--color-surface) !important;
+  color: var(--color-ink) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.release {
+  color: var(--color-ink-subtle);
+  font-size: 0.72rem;
+}
+
+@media (max-width: 767px) {
+  .sidebar {
+    width: 100%;
+    border-right: none;
+    border-top: 1px solid var(--color-border-strong);
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+    transition: height 0.2s ease;
+  }
+
+  .sheetPeek {
+    height: 18%;
+  }
+
+  .sheetHalf {
+    height: 46%;
+  }
+
+  .sheetFull {
+    height: 82%;
+  }
+
+  .sheetHandle {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.22rem;
+    padding: 0.4rem 0.75rem 0.35rem;
+    background: var(--color-surface);
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+    cursor: pointer;
+  }
+
+  .grabber {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--color-border-strong);
+  }
+
+  .handleLabel {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--color-ink-subtle);
+  }
+}

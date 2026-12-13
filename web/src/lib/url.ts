@@ -9,13 +9,17 @@ export interface AppUrlState {
   filter: TierFilter; // Defaults to "all" when omitted from hash
 }
 
-const VALID_FILTERS = new Set<TierFilter>([
+const VALID_FILTERS: readonly TierFilter[] = [
   "all",
   "great",
   "ok",
   "club",
   "nofly",
-]);
+];
+
+function isTierFilter(value: string | null): value is TierFilter {
+  return value !== null && VALID_FILTERS.some((option) => option === value);
+}
 
 export function parseHashState(hash: string): AppUrlState {
   const cleaned = hash.startsWith("#") ? hash.slice(1) : hash;
@@ -23,15 +27,11 @@ export function parseHashState(hash: string): AppUrlState {
 
   const rawSpot = params.get("spot");
   const spotId = rawSpot && rawSpot.trim() ? rawSpot.trim() : null;
-
-  const rawClass = params.get("class");
-  const droneClass: DroneClass = rawClass === "standard" ? "standard" : "mini";
-
+  const droneClass: DroneClass =
+    params.get("class") === "standard" ? "standard" : "mini";
   const flyableNow = params.get("now") === "1";
-
-  const rawFilter = params.get("filter") as TierFilter | null;
-  const filter: TierFilter =
-    rawFilter && VALID_FILTERS.has(rawFilter) ? rawFilter : "all";
+  const rawFilter = params.get("filter");
+  const filter: TierFilter = isTierFilter(rawFilter) ? rawFilter : "all";
 
   return { spotId, droneClass, flyableNow, filter };
 }
@@ -42,6 +42,6 @@ export function serializeHashState(state: AppUrlState): string {
   if (state.droneClass !== "mini") params.set("class", state.droneClass);
   if (state.flyableNow) params.set("now", "1");
   if (state.filter !== "all") params.set("filter", state.filter);
-  const str = params.toString();
-  return str ? `#${str}` : "";
+  const serialized = params.toString();
+  return serialized ? `#${serialized}` : "";
 }

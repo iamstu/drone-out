@@ -1,7 +1,11 @@
 import type { StyleSpecification } from "maplibre-gl";
-
-const ATTRIBUTION =
-  "© OpenStreetMap contributors (ODbL) · Overture Maps Foundation · FAA · USGS 3DEP · NOAA/NWS";
+import {
+  ATTRIBUTION,
+  COLORS,
+  MAP_FONTS,
+  MAP_SOURCES,
+  URLS,
+} from "../lib/constants";
 
 /**
  * Daylight outdoor MapLibre style built directly on Overture Maps PMTiles
@@ -12,20 +16,19 @@ export function buildOvertureBasemapStyle(
 ): StyleSpecification {
   return {
     version: 8,
-    name: "Drone Out — Overture Daylight",
-    glyphs:
-      "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf",
+    name: "Drone Out - Overture Daylight",
+    glyphs: URLS.protomapsGlyphs,
     sources: {
-      overture_base: {
+      [MAP_SOURCES.overtureBase]: {
         type: "vector",
         url: `pmtiles://${tilesBaseUrl}/base.pmtiles`,
         attribution: ATTRIBUTION,
       },
-      overture_buildings: {
+      [MAP_SOURCES.overtureBuildings]: {
         type: "vector",
         url: `pmtiles://${tilesBaseUrl}/buildings.pmtiles`,
       },
-      overture_transportation: {
+      [MAP_SOURCES.overtureTransportation]: {
         type: "vector",
         url: `pmtiles://${tilesBaseUrl}/transportation.pmtiles`,
       },
@@ -153,7 +156,15 @@ export function buildOvertureBasemapStyle(
         paint: {
           "fill-color": "#dddad2",
           "fill-outline-color": "#ccc8be",
-          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 12.5, 0.25, 14, 0.85],
+          "fill-opacity": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            12.5,
+            0.25,
+            14,
+            0.85,
+          ],
         },
       },
       // Roads & trails
@@ -183,7 +194,10 @@ export function buildOvertureBasemapStyle(
         filter: [
           "in",
           ["get", "class"],
-          ["literal", ["residential", "service", "unclassified", "living_street"]],
+          [
+            "literal",
+            ["residential", "service", "unclassified", "living_street"],
+          ],
         ],
         paint: {
           "line-color": "#ffffff",
@@ -196,7 +210,11 @@ export function buildOvertureBasemapStyle(
         source: "overture_transportation",
         "source-layer": "segment",
         minzoom: 10,
-        filter: ["in", ["get", "class"], ["literal", ["tertiary", "secondary"]]],
+        filter: [
+          "in",
+          ["get", "class"],
+          ["literal", ["tertiary", "secondary"]],
+        ],
         paint: {
           "line-color": "#d6d1c4",
           "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.8, 15, 8],
@@ -208,7 +226,11 @@ export function buildOvertureBasemapStyle(
         source: "overture_transportation",
         "source-layer": "segment",
         minzoom: 10,
-        filter: ["in", ["get", "class"], ["literal", ["tertiary", "secondary"]]],
+        filter: [
+          "in",
+          ["get", "class"],
+          ["literal", ["tertiary", "secondary"]],
+        ],
         paint: {
           "line-color": "#ffffff",
           "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.1, 15, 6],
@@ -219,7 +241,11 @@ export function buildOvertureBasemapStyle(
         type: "line",
         source: "overture_transportation",
         "source-layer": "segment",
-        filter: ["in", ["get", "class"], ["literal", ["primary", "trunk", "motorway"]]],
+        filter: [
+          "in",
+          ["get", "class"],
+          ["literal", ["primary", "trunk", "motorway"]],
+        ],
         paint: {
           "line-color": "#c9b896",
           "line-width": ["interpolate", ["linear"], ["zoom"], 9, 2.2, 15, 11],
@@ -230,7 +256,11 @@ export function buildOvertureBasemapStyle(
         type: "line",
         source: "overture_transportation",
         "source-layer": "segment",
-        filter: ["in", ["get", "class"], ["literal", ["primary", "trunk", "motorway"]]],
+        filter: [
+          "in",
+          ["get", "class"],
+          ["literal", ["primary", "trunk", "motorway"]],
+        ],
         paint: {
           "line-color": "#fff4d6",
           "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1.4, 15, 8.5],
@@ -262,19 +292,29 @@ export function buildOvertureBasemapStyle(
           [
             "in",
             ["get", "class"],
-            ["literal", ["motorway", "trunk", "primary", "secondary", "tertiary", "residential"]],
+            [
+              "literal",
+              [
+                "motorway",
+                "trunk",
+                "primary",
+                "secondary",
+                "tertiary",
+                "residential",
+              ],
+            ],
           ],
         ],
         layout: {
           "symbol-placement": "line",
           "text-field": ["get", "@name"],
-          "text-font": ["Noto Sans Regular"],
+          "text-font": MAP_FONTS.regular,
           "text-size": ["interpolate", ["linear"], ["zoom"], 12, 10, 15, 12],
           "text-max-angle": 30,
         },
         paint: {
-          "text-color": "#475569",
-          "text-halo-color": "#ffffff",
+          "text-color": COLORS.inkMuted,
+          "text-halo-color": COLORS.surface,
           "text-halo-width": 1.5,
         },
       },
@@ -288,17 +328,21 @@ export function buildOvertureBasemapStyle(
         filter: [
           "all",
           ["has", "@name"],
-          ["in", ["get", "class"], ["literal", ["park", "nature_reserve", "state_park"]]],
+          [
+            "in",
+            ["get", "class"],
+            ["literal", ["park", "nature_reserve", "state_park"]],
+          ],
         ],
         layout: {
           "text-field": ["get", "@name"],
-          "text-font": ["Noto Sans Medium"],
+          "text-font": MAP_FONTS.medium,
           "text-size": 11,
           "text-max-width": 10,
         },
         paint: {
           "text-color": "#365314",
-          "text-halo-color": "rgba(255,255,255,0.85)",
+          "text-halo-color": COLORS.haloWhite,
           "text-halo-width": 1.5,
         },
       },

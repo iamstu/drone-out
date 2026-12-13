@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import type { Reason } from "../types/spot";
 import styles from "./ReasonList.module.css";
 
@@ -6,21 +7,24 @@ interface ReasonListProps {
 }
 
 const ICONS: Record<Reason["kind"], string> = {
-  good: "✓",
-  warn: "⚠",
-  bad: "✕",
+  good: "\u2713",
+  warn: "\u26A0",
+  bad: "\u2715",
 };
 
-export function ReasonList({ reasons }: ReasonListProps) {
+export function ReasonList({ reasons }: ReasonListProps): ReactElement | null {
   if (reasons.length === 0) return null;
   return (
     <ul className={styles.list}>
-      {reasons.map((r, i) => (
-        <li key={i} className={`${styles.item} ${styles[r.kind]}`}>
+      {reasons.map((reason) => (
+        <li
+          key={reason.text}
+          className={`${styles.item} ${styles[reason.kind]}`}
+        >
           <span className={styles.icon} aria-hidden="true">
-            {ICONS[r.kind]}
+            {ICONS[reason.kind]}
           </span>
-          <span>{r.text}</span>
+          <span>{reason.text}</span>
         </li>
       ))}
     </ul>

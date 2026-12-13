@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FeatureCollection } from "geojson";
+import { URLS } from "../lib/constants";
 import type { SpotFeature, SpotFeatureCollection } from "../types/spot";
 
 /** Pipeline build metadata loaded from /data/meta.json; shown in AboutPanel & list header. */
@@ -18,9 +19,8 @@ export interface DataMeta {
 }
 
 /** Static datasets loaded once at app startup from /data/*. */
-export interface SpotsState {
+interface SpotsState {
   spots: SpotFeature[]; // Parsed launch spot features from spots.geojson
-  spotsGeoJson: SpotFeatureCollection | null;
   overlays: FeatureCollection | null; // FAA grids, protected areas, stadium ring from overlays.geojson
   meta: DataMeta | null;
   tilesBaseUrl: string | null; // Local /data/tiles if extracted, else public Overture S3 PMTiles
@@ -28,91 +28,82 @@ export interface SpotsState {
   error: string | null;
 }
 
-const REMOTE_OVERTURE_TILES_BASE =
-  "https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/2026-11-18.0";
+const INITIAL_STATE: SpotsState = {
+  spots: [],
+  overlays: null,
+  meta: null,
+  tilesBaseUrl: null,
+  loading: true,
+  error: null,
+};
 
-async function resolveTilesBaseUrl(base: string): Promise<string> {
+async function fetchJson<T>(url: string, signal: AbortSignal): Promise<T> {
+  const response = await fetch(url, { signal });
+  if (!response.ok) {
+    throw new Error(`Failed to load ${url} (${response.status})`);
+  }
+  return (await response.json()) as T;
+}
+
+async function detectLocalTilesBase(
+  base: string,
+  signal: AbortSignal,
+): Promise<string | null> {
   const localBase = `${window.location.origin}${base}data/tiles`;
   try {
-    const resp = await fetch(`${localBase}/base.pmtiles`, { method: "HEAD" });
-    const ct = resp.headers.get("content-type") ?? "";
+    const response = await fetch(`${localBase}/base.pmtiles`, {
+      method: "HEAD",
+      signal,
+    });
+    const contentType = response.headers.get("content-type") ?? "";
     // Vite dev server returns text/html (index.html fallback) for missing files
-    if (resp.ok && !ct.includes("text/html")) {
-      return localBase;
-    }
+    return response.ok && !contentType.includes("text/html") ? localBase : null;
   } catch {
-    // Fall back to public Overture S3 PMTiles
+    return null;
   }
-  return REMOTE_OVERTURE_TILES_BASE;
 }
 
 export function useSpots(): SpotsState {
-  const [state, setState] = useState<SpotsState>({
-    spots: [],
-    spotsGeoJson: null,
-    overlays: null,
-    meta: null,
-    tilesBaseUrl: null,
-    loading: true,
-    error: null,
-  });
+  const [state, setState] = useState<SpotsState>(INITIAL_STATE);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     const base = import.meta.env.BASE_URL;
 
-    async function load() {
-      try {
-        const [spotsResp, overlaysResp, metaResp, tilesBaseUrl] =
-          await Promise.all([
-            fetch(`${base}data/spots.geojson`),
-            fetch(`${base}data/overlays.geojson`),
-            fetch(`${base}data/meta.json`),
-            resolveTilesBaseUrl(base),
-          ]);
-
-        if (!spotsResp.ok) {
-          throw new Error(`Failed to load spots.geojson (${spotsResp.status})`);
-        }
-        if (!overlaysResp.ok) {
-          throw new Error(
-            `Failed to load overlays.geojson (${overlaysResp.status})`,
-          );
-        }
-        if (!metaResp.ok) {
-          throw new Error(`Failed to load meta.json (${metaResp.status})`);
-        }
-
-        const [spotsGeoJson, overlays, meta] = (await Promise.all([
-          spotsResp.json(),
-          overlaysResp.json(),
-          metaResp.json(),
-        ])) as [SpotFeatureCollection, FeatureCollection, DataMeta];
-
-        if (cancelled) return;
+    Promise.all([
+      fetchJson<SpotFeatureCollection>(`${base}data/spots.geojson`, signal),
+      fetchJson<FeatureCollection>(`${base}data/overlays.geojson`, signal),
+      fetchJson<DataMeta>(`${base}data/meta.json`, signal),
+      detectLocalTilesBase(base, signal),
+    ])
+      .then(([spotsCollection, overlays, meta, localTilesBase]) => {
+        if (signal.aborted) return;
+        const tilesBaseUrl =
+          localTilesBase ?? `${URLS.overtureTilesRoot}/${meta.overtureRelease}`;
         setState({
-          spots: spotsGeoJson.features,
-          spotsGeoJson,
+          spots: spotsCollection.features,
           overlays,
           meta,
           tilesBaseUrl,
           loading: false,
           error: null,
         });
-      } catch (err) {
-        if (cancelled) return;
-        setState((prev) => ({
-          ...prev,
+      })
+      .catch((caughtError: unknown) => {
+        if (signal.aborted) return;
+        const errorMessage =
+          caughtError instanceof Error
+            ? caughtError.message
+            : "Failed to load map data";
+        setState((previous) => ({
+          ...previous,
           loading: false,
-          error: err instanceof Error ? err.message : "Failed to load map data",
+          error: errorMessage,
         }));
-      }
-    }
+      });
 
-    void load();
-    return () => {
-      cancelled = true;
-    };
+    return (): void => controller.abort();
   }, []);
 
   return state;

@@ -1,4 +1,4 @@
-/* Generated from pipeline/droneout/schema.py — do not edit manually. */
+/* Generated from pipeline/droneout/schema.py - do not edit manually. */
 
 export type Type = "FeatureCollection";
 export type Type1 = "Feature";
@@ -27,11 +27,11 @@ export type Kind = "park" | "club_field";
  */
 export type Tier = "great" | "ok" | "poor" | "nofly";
 /**
- * Weighted 0–100 suitability score; null when nofly.
+ * Weighted 0-100 suitability score; null when nofly.
  */
 export type Score = number | null;
 /**
- * Clear launch radius scaled over 12–65 m.
+ * Clear launch radius scaled over 12-65 m.
  */
 export type Open = number;
 /**
@@ -39,11 +39,11 @@ export type Open = number;
  */
 export type Trees = number;
 /**
- * Worst of power-line (25–150 m) and tower (10–80 m) clearance.
+ * Worst of power-line (25-150 m) and tower (10-80 m) clearance.
  */
 export type Power = number;
 /**
- * Tallest building within 100 m scaled over 8–30 m.
+ * Tallest building within 100 m scaled over 8-30 m.
  */
 export type Buildings = number;
 /**
@@ -55,7 +55,7 @@ export type People = number;
  */
 export type Airspace = number;
 /**
- * 90th-percentile launch slope scaled over 2–10 deg.
+ * 90th-percentile launch slope scaled over 2-10 deg.
  */
 export type Slope = number;
 /**
@@ -155,7 +155,7 @@ export type Category = string;
  */
 export type Distancem = number;
 /**
- * Up to 3 nearest open cafés, restaurants, breweries, or hobby shops <=600 m.
+ * Up to 3 nearest open cafes, restaurants, breweries, or hobby shops <=600 m.
  */
 export type Nearbyplaces = NearbyPlace[];
 /**
@@ -220,7 +220,7 @@ export interface SpotProps {
   sourceIds: Sourceids;
 }
 /**
- * Per-factor 0–1 breakdown from droneout.score.
+ * Per-factor 0-1 breakdown from droneout.score.
  */
 export interface Subscores {
   open: Open;

@@ -1,29 +1,35 @@
+import { TIME_MS } from "./constants";
 import type { HourlyWind } from "./wind";
 
 export type DroneClass = "mini" | "standard";
-export type WindStatus = "good" | "marginal" | "nofly";
+type WindStatus = "good" | "marginal" | "nofly";
 
 /**
  * Surface-gust thresholds (mph) set below manufacturer max ratings (DJI Mini 4 Pro ~24 mph,
  * Air 3 ~27 mph) because NOAA/NWS reports wind at 33 ft AGL where speeds are typically
- * 20–40% lower than at 200–400 ft flight altitude, and pilots need headwind return margin.
+ * 20-40% lower than at 200-400 ft flight altitude, and pilots need headwind return margin.
  */
 export const DRONE_CLASS_META: Record<
   DroneClass,
   { label: string; subtitle: string; goodMax: number; marginalMax: number }
 > = {
-  mini: {
-    label: "Mini",
-    subtitle: "<250 g",
-    goodMax: 15,
-    marginalMax: 20,
-  },
+  mini: { label: "Mini", subtitle: "<250 g", goodMax: 15, marginalMax: 20 },
   standard: {
     label: "Standard",
-    subtitle: "250–900 g",
+    subtitle: "250-900 g",
     goodMax: 18,
     marginalMax: 24,
   },
+};
+
+/** Shared accessible symbol + label for each wind status; used by SpotList and WindStrip. */
+export const WIND_STATUS_META: Record<
+  WindStatus,
+  { symbol: string; label: string }
+> = {
+  good: { symbol: "\u2713", label: "Good wind" },
+  marginal: { symbol: "!", label: "Marginal wind" },
+  nofly: { symbol: "\u2715", label: "Too windy" },
 };
 
 export function evaluateGustMph(
@@ -37,11 +43,14 @@ export function evaluateGustMph(
 }
 
 /** Result of evaluating one NWS hourly slot against a drone class; drives WindStrip & Flyable now. */
-export interface HourFlyability {
+interface HourFlyability {
   status: WindStatus; // Classified from effectiveMph against DRONE_CLASS_META
   effectiveMph: number | null; // gustMph if provided by NWS, else sustained speedMph
-  alerts: string[]; // Non-wind advisories (precipitation >=50%, freezing <=32°F)
+  alerts: string[]; // Non-wind advisories (precipitation >=50%, freezing <=32 deg F)
 }
+
+const PRECIP_ALERT_MIN_PCT = 50; // Rain/snow risk advisory shown in WindStrip
+const FREEZING_TEMP_F = 32; // Consumer LiPo packs lose voltage stability at/below freezing
 
 export function evaluateHourFlyability(
   hour: HourlyWind,
@@ -55,23 +64,21 @@ export function evaluateHourFlyability(
       : "marginal";
 
   const alerts: string[] = [];
-  if (hour.precipPct !== null && hour.precipPct >= 50) {
+  if (hour.precipPct !== null && hour.precipPct >= PRECIP_ALERT_MIN_PCT) {
     alerts.push(
-      `High precipitation chance (${hour.precipPct}%) — avoid flying in rain or snow.`,
+      `High precipitation chance (${hour.precipPct}%) - avoid flying in rain or snow.`,
     );
   }
-  // Consumer LiPo packs lose significant capacity and voltage stability at/below freezing
-  if (hour.tempF !== null && hour.tempF <= 32) {
+  if (hour.tempF !== null && hour.tempF <= FREEZING_TEMP_F) {
     alerts.push(
-      `Freezing (${hour.tempF}°F) — cold weather shortens drone battery life.`,
+      `Freezing (${hour.tempF}\u00B0F) - cold weather shortens drone battery life.`,
     );
   }
-
   return { status, effectiveMph, alerts };
 }
 
 /** Calmest daylight flight window found across the next 12h NWS forecast; shown in WindStrip. */
-export interface BestFlightWindow {
+interface BestFlightWindow {
   startMs: number; // Start of recommended window (UTC ms)
   endMs: number; // End of recommended window (UTC ms; +1h or +2h)
   maxGustMph: number; // Peak effective wind (mph) within the window
@@ -79,10 +86,87 @@ export interface BestFlightWindow {
   isNow: boolean; // True when the best window starts in the current hour
 }
 
-// Recreational drone flights require daylight (or anti-collision lighting); use 7 AM–7 PM local
+// Recreational drone flights require daylight (or anti-collision lighting); use 7 AM-7 PM local
 const DAYLIGHT_START_HOUR = 7;
 const DAYLIGHT_END_HOUR = 19;
 const MAX_FLYABLE_PRECIP_PCT = 60;
+
+interface FlyableSlot {
+  timeMs: number;
+  gustMph: number;
+  status: WindStatus;
+}
+
+interface RankedWindow {
+  rank: number;
+  window: BestFlightWindow;
+}
+
+function toFlyableSlot(
+  hour: HourlyWind,
+  droneClass: DroneClass,
+  getLocalHour: (timestampMs: number) => number,
+): FlyableSlot | null {
+  const hourEvaluation = evaluateHourFlyability(hour, droneClass);
+  const localHour = getLocalHour(hour.timeMs);
+  const inDaylight =
+    localHour >= DAYLIGHT_START_HOUR && localHour <= DAYLIGHT_END_HOUR;
+  const dryEnough =
+    hour.precipPct === null || hour.precipPct < MAX_FLYABLE_PRECIP_PCT;
+  if (
+    !inDaylight ||
+    !dryEnough ||
+    hourEvaluation.status === "nofly" ||
+    hourEvaluation.effectiveMph === null
+  ) {
+    return null;
+  }
+  return {
+    timeMs: hour.timeMs,
+    gustMph: hourEvaluation.effectiveMph,
+    status: hourEvaluation.status,
+  };
+}
+
+function rankSlotSpan(
+  slots: FlyableSlot[],
+  isNow: boolean,
+): RankedWindow | null {
+  const first = slots[0];
+  const last = slots[slots.length - 1];
+  if (!first || !last) return null;
+  const gusts = slots.map((slot) => slot.gustMph);
+  const status: WindStatus = slots.every((slot) => slot.status === "good")
+    ? "good"
+    : "marginal";
+  const avgGust = gusts.reduce((sum, mph) => sum + mph, 0) / gusts.length;
+  return {
+    rank: (status === "good" ? 0 : 100) + avgGust,
+    window: {
+      startMs: first.timeMs,
+      endMs: last.timeMs + TIME_MS.hour,
+      maxGustMph: Math.max(...gusts),
+      status,
+      isNow,
+    },
+  };
+}
+
+function pickBestSpan(
+  slots: (FlyableSlot | null)[],
+  span: number,
+): BestFlightWindow | null {
+  let best: RankedWindow | null = null;
+  for (let startIdx = 0; startIdx <= slots.length - span; startIdx++) {
+    const slice = slots
+      .slice(startIdx, startIdx + span)
+      .filter((slot): slot is FlyableSlot => slot !== null);
+    if (slice.length < span) continue;
+    const candidate = rankSlotSpan(slice, startIdx === 0);
+    if (candidate && (!best || candidate.rank < best.rank)) best = candidate;
+  }
+  return best?.window ?? null;
+}
 
 /**
  * Scan hourly NWS slots for the calmest flyable daylight window (prefers a 2-hour window,
@@ -91,69 +175,12 @@ const MAX_FLYABLE_PRECIP_PCT = 60;
 export function findBestFlightWindow(
   hours: HourlyWind[],
   droneClass: DroneClass,
-  getLocalHour: (ms: number) => number = (ms) => new Date(ms).getHours(),
+  getLocalHour: (timestampMs: number) => number = (timestampMs) =>
+    new Date(timestampMs).getHours(),
 ): BestFlightWindow | null {
   if (hours.length === 0) return null;
-
-  const evaluated = hours.map((h, idx) => {
-    const ev = evaluateHourFlyability(h, droneClass);
-    const localHr = getLocalHour(h.timeMs);
-    const daylight =
-      localHr >= DAYLIGHT_START_HOUR && localHr <= DAYLIGHT_END_HOUR;
-    const dryEnough =
-      h.precipPct === null || h.precipPct < MAX_FLYABLE_PRECIP_PCT;
-    const flyable =
-      daylight &&
-      dryEnough &&
-      ev.status !== "nofly" &&
-      ev.effectiveMph !== null;
-    return { h, ev, idx, flyable };
-  });
-
-  // Prefer consecutive 2-hour windows, ranked by status (good > marginal) then lowest avg gust
-  let bestPair: { score: number; window: BestFlightWindow } | null = null;
-  for (let i = 0; i < evaluated.length - 1; i++) {
-    const a = evaluated[i]!;
-    const b = evaluated[i + 1]!;
-    if (!a.flyable || !b.flyable) continue;
-    const maxGust = Math.max(a.ev.effectiveMph!, b.ev.effectiveMph!);
-    const avgGust = (a.ev.effectiveMph! + b.ev.effectiveMph!) / 2;
-    const status: WindStatus =
-      a.ev.status === "good" && b.ev.status === "good" ? "good" : "marginal";
-    const rankScore = (status === "good" ? 0 : 100) + avgGust;
-    if (!bestPair || rankScore < bestPair.score) {
-      bestPair = {
-        score: rankScore,
-        window: {
-          startMs: a.h.timeMs,
-          endMs: b.h.timeMs + 3_600_000,
-          maxGustMph: maxGust,
-          status,
-          isNow: i === 0,
-        },
-      };
-    }
-  }
-  if (bestPair) return bestPair.window;
-
-  // Fallback: calmest single flyable daylight hour
-  let bestSingle: { score: number; window: BestFlightWindow } | null = null;
-  for (const item of evaluated) {
-    if (!item.flyable) continue;
-    const rankScore =
-      (item.ev.status === "good" ? 0 : 100) + item.ev.effectiveMph!;
-    if (!bestSingle || rankScore < bestSingle.score) {
-      bestSingle = {
-        score: rankScore,
-        window: {
-          startMs: item.h.timeMs,
-          endMs: item.h.timeMs + 3_600_000,
-          maxGustMph: item.ev.effectiveMph!,
-          status: item.ev.status,
-          isNow: item.idx === 0,
-        },
-      };
-    }
-  }
-  return bestSingle?.window ?? null;
+  const slots = hours.map((hour) =>
+    toFlyableSlot(hour, droneClass, getLocalHour),
+  );
+  return pickBestSpan(slots, 2) ?? pickBestSpan(slots, 1);
 }

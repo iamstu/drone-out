@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef, type ReactElement } from "react";
 import type { DataMeta } from "../hooks/useSpots";
+import { ATTRIBUTION, URLS } from "../lib/constants";
 import { DRONE_CLASS_META } from "../lib/flyability";
 import styles from "./AboutPanel.module.css";
 
@@ -21,37 +22,35 @@ const WEIGHT_LABELS: Record<string, string> = {
 
 function formatDate(iso: string | null | undefined): string {
   if (!iso) return "unknown";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(undefined, {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return parsed.toLocaleDateString(undefined, {
     year: "numeric",
     month: "short",
     day: "numeric",
   });
 }
 
-export function AboutPanel({ meta, onClose }: AboutPanelProps) {
+export function AboutPanel({ meta, onClose }: AboutPanelProps): ReactElement {
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+  }, []);
 
   return (
-    <div
-      className={styles.backdrop}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+    <dialog
+      ref={dialogRef}
+      className={styles.modal}
+      aria-labelledby="about-dialog-title"
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div
-        className={styles.modal}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="about-dialog-title"
-      >
+      <div className={styles.content}>
         <div className={styles.header}>
           <h2 id="about-dialog-title" className={styles.title}>
             About Drone Out
@@ -62,7 +61,7 @@ export function AboutPanel({ meta, onClose }: AboutPanelProps) {
             onClick={onClose}
             aria-label="Close about dialog"
           >
-            ✕
+            &#x2715;
           </button>
         </div>
 
@@ -70,12 +69,12 @@ export function AboutPanel({ meta, onClose }: AboutPanelProps) {
           <p className={styles.lead}>
             <strong>Drone Out</strong> helps recreational drone pilots in Fort
             Collins find open, flat launch spots clear of obstacles and known
-            restrictions — and explains <em>why</em> each spot scored the way it
+            restrictions - and explains <em>why</em> each spot scored the way it
             did.
           </p>
 
           <section className={styles.section}>
-            <h3>How scoring works (0–100)</h3>
+            <h3>How scoring works (0-100)</h3>
             <p className={styles.note}>
               For each park or open space in Overture Maps, buffered obstacles
               (buildings, trees, power lines, roads, water, and sensitive areas)
@@ -91,10 +90,10 @@ export function AboutPanel({ meta, onClose }: AboutPanelProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {Object.entries(meta.scoreWeights).map(([k, w]) => (
-                    <tr key={k}>
-                      <td>{WEIGHT_LABELS[k] ?? k}</td>
-                      <td className={styles.num}>{w}%</td>
+                  {Object.entries(meta.scoreWeights).map(([factor, weight]) => (
+                    <tr key={factor}>
+                      <td>{WEIGHT_LABELS[factor] ?? factor}</td>
+                      <td className={styles.num}>{weight}%</td>
                     </tr>
                   ))}
                 </tbody>
@@ -103,9 +102,10 @@ export function AboutPanel({ meta, onClose }: AboutPanelProps) {
             <p className={styles.note}>
               <strong>Hard no-fly disqualifiers</strong> (shown greyed out with
               their reason): 0 ft FAA ceilings, federal no-drone zones, Fort
-              Collins Natural Areas (Muni Code §23-193), Colorado State Parks,
-              cemeteries, memorials, monuments, museums, religious centers,
-              government/emergency/utility facilities, or launch slope &gt; 10°.
+              Collins Natural Areas (Muni Code Sec. 23-193), Colorado State
+              Parks, cemeteries, memorials, monuments, museums, religious
+              centers, government/emergency/utility facilities, or launch slope
+              &gt; 10&deg;.
             </p>
           </section>
 
@@ -121,18 +121,18 @@ export function AboutPanel({ meta, onClose }: AboutPanelProps) {
                 </tr>
               </thead>
               <tbody>
-                {(["mini", "standard"] as const).map((cls) => {
-                  const m = DRONE_CLASS_META[cls];
+                {(["mini", "standard"] as const).map((droneClass) => {
+                  const limits = DRONE_CLASS_META[droneClass];
                   return (
-                    <tr key={cls}>
+                    <tr key={droneClass}>
                       <td>
-                        {m.label} ({m.subtitle})
+                        {limits.label} ({limits.subtitle})
                       </td>
-                      <td>&lt;{m.goodMax} mph</td>
+                      <td>&lt;{limits.goodMax} mph</td>
                       <td>
-                        {m.goodMax}–{m.marginalMax} mph
+                        {limits.goodMax}-{limits.marginalMax} mph
                       </td>
-                      <td>&gt;{m.marginalMax} mph</td>
+                      <td>&gt;{limits.marginalMax} mph</td>
                     </tr>
                   );
                 })}
@@ -145,9 +145,9 @@ export function AboutPanel({ meta, onClose }: AboutPanelProps) {
             <ul className={styles.list}>
               <li>
                 <strong>Overture Maps Foundation</strong> (release{" "}
-                <code>{meta?.overtureRelease ?? "2026-11-18.0"}</code>): parks,
-                land use, buildings &amp; heights, trees, power lines, roads,
-                water, sensitive POIs, and vector basemap tiles.
+                <code>{meta?.overtureRelease ?? "unknown"}</code>): parks, land
+                use, buildings &amp; heights, trees, power lines, roads, water,
+                sensitive POIs, and vector basemap tiles.
               </li>
               <li>
                 <strong>FAA UAS Data Delivery System</strong> (fetched{" "}
@@ -170,26 +170,19 @@ export function AboutPanel({ meta, onClose }: AboutPanelProps) {
             <h3>Disclaimer &amp; attribution</h3>
             <p>
               Drone Out reports estimated launch suitability and known
-              restrictions — <strong>never legal flight permission</strong>.
+              restrictions - <strong>never legal flight permission</strong>.
               Missing map data does not mean an area is obstacle-free or
               permitted. Always verify local park rules, active TFRs, and
               airspace in{" "}
-              <a
-                href="https://www.faa.gov/uas/getting_started/b4ufly"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                FAA B4UFLY ↗
+              <a href={URLS.b4ufly} target="_blank" rel="noopener noreferrer">
+                FAA B4UFLY &nearr;
               </a>{" "}
               before takeoff.
             </p>
-            <p className={styles.attrib}>
-              © OpenStreetMap contributors (ODbL) · Overture Maps Foundation ·
-              FAA · USGS 3DEP · NOAA/NWS
-            </p>
+            <p className={styles.attrib}>{ATTRIBUTION}</p>
           </section>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

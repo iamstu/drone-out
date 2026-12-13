@@ -25,16 +25,16 @@
 }
 
 .good {
-  background: #f0fdf4;
-  color: #14532d;
+  background: var(--color-good-bg-soft);
+  color: var(--color-good-deep);
 }
 
 .warn {
-  background: #fffbeb;
-  color: #78350f;
+  background: var(--color-warn-bg-soft);
+  color: var(--color-warn-deep);
 }
 
 .bad {
-  background: #fef2f2;
+  background: var(--color-danger-bg-soft);
   color: #7f1d1d;
 }
