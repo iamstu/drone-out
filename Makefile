@@ -1,4 +1,4 @@
-.PHONY: help setup fetch data basemap schema dev build test lint format zip
+.PHONY: help setup fetch data basemap schema dev build test coverage lint format zip
 
 help:
 	@echo "Targets:"
@@ -10,6 +10,7 @@ help:
 	@echo "  make dev      Start Vite dev server"
 	@echo "  make build    Typecheck and build web app for production"
 	@echo "  make test     Run Python (pytest) and web (vitest) tests"
+	@echo "  make coverage Run Python and web tests with branch coverage reports"
 	@echo "  make lint     Run ruff, eslint, and tsc --noEmit"
 	@echo "  make format   Format Python (ruff) and web (prettier)"
 	@echo "  make zip      Create clean submission zip from git HEAD"
@@ -34,7 +35,7 @@ basemap:
 
 schema:
 	cd pipeline && uv run python -m droneout.schema > ../web/src/types/spot.schema.json
-	cd web && npx json2ts -i src/types/spot.schema.json -o src/types/spot.ts --bannerComment "/* Generated from pipeline/droneout/schema.py — do not edit manually. */"
+	cd web && npx json2ts -i src/types/spot.schema.json -o src/types/spot.ts --bannerComment "/* Generated from pipeline/droneout/schema.py - do not edit manually. */"
 
 dev:
 	cd web && npm run dev
@@ -46,8 +47,13 @@ test:
 	cd pipeline && uv run pytest
 	cd web && npm test -- --run
 
+coverage:
+	cd pipeline && uv run pytest --cov=droneout --cov-branch --cov-report=term-missing
+	cd web && npm run coverage
+
 lint:
 	cd pipeline && uv run ruff check .
+	cd pipeline && uv run python -c "import pathlib,sys; bad=[f'{p}:{i}' for b in (pathlib.Path('droneout'),pathlib.Path('tests'),pathlib.Path('../web/src')) for p in sorted(b.rglob('*')) if p.suffix in {'.py','.ts','.tsx','.css'} for i,l in enumerate(p.read_text('utf-8').splitlines(),1) if not l.isascii()]; bad and sys.exit('Non-ASCII source lines:\n'+'\n'.join(bad))"
 	cd web && npm run lint
 	cd web && npm run typecheck
 

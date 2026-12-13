@@ -15,6 +15,12 @@ describe("URL hash state serialization", () => {
       flyableNow: false,
       filter: "all",
     });
+    expect(parseHashState("spot=%20%20&filter=nofly")).toEqual({
+      spotId: null,
+      droneClass: "mini",
+      flyableNow: false,
+      filter: "nofly",
+    });
   });
 
   it("round-trips non-default state cleanly", () => {

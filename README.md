@@ -99,7 +99,7 @@ make setup
 make dev
 # -> http://localhost:5173
 
-# 3. Run all tests (31 pytest + 14 vitest) and linters (ruff, eslint, tsc)
+# 3. Run all tests (45 pytest + 69 vitest) and linters (ruff, eslint, tsc)
 make lint test
 
 # 4. Re-run the full offline data pipeline from Overture S3, FAA ArcGIS, USGS DEM, and NWS
@@ -120,6 +120,9 @@ Schema single source of truth: `pipeline/droneout/schema.py` generates `web/src/
 1. **Monthly GitHub Actions refresh:** Poll Overture's STAC catalog monthly, rerun `make data`, and open a PR for automatic static redeployment.
 2. **Multi-city switcher:** Add a second city config (e.g., Leander, TX or Denver, CO) using the existing parameterized pipeline.
 3. **Playwright E2E smoke test:** Automated browser verification of map render, spot selection, and mocked NWS fallback on every PR.
+
+### Longer-Term Ideas
+- **Seasonal migratory bird & territorial wildlife advisories:** Integrate eBird / USFWS migratory flyway and seasonal nesting datasets to flag parks near ponds and wetlands during peak activity for aggressive or territorial species — notably Canada geese (a real hazard around Fort Collins parks like City Park and Sheldon Lake) and nesting raptors — surfacing seasonal warnings to protect both wildlife and drones.
 
 ---
 

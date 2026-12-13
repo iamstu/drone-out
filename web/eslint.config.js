@@ -35,7 +35,7 @@ const asciiOnlyRule = {
 };
 
 export default tseslint.config(
-  { ignores: ["dist", "src/types/spot.ts"] },
+  { ignores: ["dist", "coverage", "src/types/spot.ts"] },
   {
     extends: [
       js.configs.recommended,

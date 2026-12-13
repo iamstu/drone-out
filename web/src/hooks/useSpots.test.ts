@@ -165,4 +165,42 @@ describe("useSpots", () => {
     unmount();
     expect(signals.every((signal) => signal.aborted)).toBe(true);
   });
+
+  it("ignores late resolve and reject settlements after unmount", async () => {
+    const lateResolvers: ((response: Response) => void)[] = [];
+    const fetchSuccessMock = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          lateResolvers.push(resolve);
+        }),
+    );
+    vi.stubGlobal("fetch", fetchSuccessMock);
+
+    const firstMount = renderHook(() => useSpots());
+    firstMount.unmount();
+    for (const resolve of lateResolvers) {
+      resolve(makeJsonResponse(SAMPLE_META));
+    }
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(firstMount.result.current.loading).toBe(true);
+
+    const lateRejecters: ((reason: Error) => void)[] = [];
+    const fetchErrorMock = vi.fn(
+      () =>
+        new Promise<Response>((_resolve, reject) => {
+          lateRejecters.push(reject);
+        }),
+    );
+    vi.stubGlobal("fetch", fetchErrorMock);
+
+    const secondMount = renderHook(() => useSpots());
+    secondMount.unmount();
+    for (const reject of lateRejecters) {
+      reject(new Error("late failure"));
+    }
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(secondMount.result.current.error).toBeNull();
+  });
 });
