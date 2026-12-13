@@ -90,3 +90,4 @@ def test_load_overrides_from_file(tmp_path: Path) -> None:
     loaded = load_overrides(p)
     assert "foco-demo-1" in loaded
     assert loaded["foco-demo-1"].force_nofly is True
+    assert load_overrides(tmp_path / "does-not-exist.json") == {}

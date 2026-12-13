@@ -2,7 +2,7 @@
 
 Reads `pipeline/overrides.json` so confirmed pilot reports (e.g., locked gates,
 new "No Drones" park signage, construction) can flip a spot to `nofly` or attach
-a verified warning note on the next offline pipeline build — with zero backend.
+a verified warning note on the next offline pipeline build - with zero backend.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field
 
 from droneout.config import OVERRIDES_PATH
+from droneout.reasons import MAX_REASONS
 from droneout.schema import Reason, SpotProps
 
 
@@ -42,14 +43,14 @@ def load_overrides(path: Path = OVERRIDES_PATH) -> dict[str, SpotOverride]:
     if not path.exists():
         return {}
     parsed = OverridesFile.model_validate(json.loads(path.read_text()))
-    return {ov.spot_id: ov for ov in parsed.overrides}
+    return {override.spot_id: override for override in parsed.overrides}
 
 
 def apply_override(props: SpotProps, override: SpotOverride) -> SpotProps:
     """Return an updated SpotProps copy with the verified ground-truth override applied."""
     text = f"Verified pilot report ({override.reported_at}): {override.note}"
     if override.force_nofly:
-        reasons = [Reason(kind="bad", text=text), *props.reasons][:6]
+        reasons = [Reason(kind="bad", text=text), *props.reasons][:MAX_REASONS]
         return props.model_copy(
             update={
                 "tier": "nofly",

@@ -1,6 +1,6 @@
 """Resolve and cache NOAA/NWS forecast gridpoints for launch spots (Milestone M3).
 
-Deduplicates spots into ~0.02° (~2 km) buckets before calling `api.weather.gov/points`,
+Deduplicates spots into ~0.02 deg (~2 km) buckets before calling `api.weather.gov/points`,
 and caches lookups in `pipeline/data/raw/nws_grid_cache.json` so reruns stay offline.
 """
 
@@ -13,7 +13,7 @@ import time
 
 import httpx
 
-from droneout.config import HTTP_USER_AGENT, NWS_API_BASE, RAW_DIR
+from droneout.config import HTTP_USER_AGENT, LOG_FORMAT, NWS_API_BASE, RAW_DIR
 from droneout.db import connect
 
 log = logging.getLogger(__name__)
@@ -24,9 +24,9 @@ BUCKET_STEP_DEG = 0.02  # ~2 km; finer than NWS's ~2.5 km grid so nearby spots s
 
 def bucket_key(lat: float, lon: float, step: float = BUCKET_STEP_DEG) -> str:
     """Round (lat, lon) to a ~2 km bucket key for NWS /points deduplication."""
-    rlat = round(round(lat / step) * step, 4)
-    rlon = round(round(lon / step) * step, 4)
-    return f"{rlat:.4f},{rlon:.4f}"
+    rounded_lat = round(round(lat / step) * step, 4)
+    rounded_lon = round(round(lon / step) * step, 4)
+    return f"{rounded_lat:.4f},{rounded_lon:.4f}"
 
 
 def _fetch_point_grid(client: httpx.Client, lat: float, lon: float) -> dict[str, int | str]:
@@ -54,23 +54,20 @@ def resolve_nws_grids(*, force: bool = False) -> dict[str, int]:
     if not force and NWS_CACHE_PATH.exists():
         cache = json.loads(NWS_CACHE_PATH.read_text())
 
-    con = connect(load_httpfs=False)
-    try:
-        rows = con.execute("SELECT spot_id, payload FROM spot_features").fetchall()
+    with connect(load_httpfs=False) as connection:
+        rows = connection.execute("SELECT spot_id, payload FROM spot_features").fetchall()
         if not rows:
             raise RuntimeError("No rows in spot_features; run droneout.features first")
 
-        spot_buckets: list[tuple[str, str, float, float]] = []
+        spot_buckets: list[tuple[str, str]] = []
         missing_buckets: dict[str, tuple[float, float]] = {}
         for spot_id, payload_str in rows:
             data = json.loads(payload_str)
-            lat = float(data["lat"])
-            lon = float(data["lon"])
-            key = bucket_key(lat, lon)
-            spot_buckets.append((str(spot_id), key, lat, lon))
+            key = bucket_key(float(data["lat"]), float(data["lon"]))
+            spot_buckets.append((str(spot_id), key))
             if key not in cache and key not in missing_buckets:
-                blat_str, blon_str = key.split(",")
-                missing_buckets[key] = (float(blat_str), float(blon_str))
+                bucket_lat_str, bucket_lon_str = key.split(",")
+                missing_buckets[key] = (float(bucket_lat_str), float(bucket_lon_str))
 
         if missing_buckets:
             log.info(
@@ -82,14 +79,14 @@ def resolve_nws_grids(*, force: bool = False) -> dict[str, int]:
                 headers={"User-Agent": HTTP_USER_AGENT, "Accept": "application/geo+json"},
                 timeout=30.0,
             ) as client:
-                for key, (blat, blon) in sorted(missing_buckets.items()):
-                    cache[key] = _fetch_point_grid(client, blat, blon)
+                for key, (bucket_lat, bucket_lon) in sorted(missing_buckets.items()):
+                    cache[key] = _fetch_point_grid(client, bucket_lat, bucket_lon)
             NWS_CACHE_PATH.write_text(json.dumps(cache, indent=2, sort_keys=True) + "\n")
         else:
             log.info("All %d spots resolved from cached NWS grid lookup", len(spot_buckets))
 
-        con.execute("DROP TABLE IF EXISTS spot_nws_grid")
-        con.execute(
+        connection.execute("DROP TABLE IF EXISTS spot_nws_grid")
+        connection.execute(
             """
             CREATE TABLE spot_nws_grid (
                 spot_id VARCHAR,
@@ -99,17 +96,17 @@ def resolve_nws_grids(*, force: bool = False) -> dict[str, int]:
             )
             """
         )
-        con.executemany(
+        connection.executemany(
             "INSERT INTO spot_nws_grid VALUES (?, ?, ?, ?)",
             [
-                (sid, str(cache[key]["office"]), int(cache[key]["x"]), int(cache[key]["y"]))
-                for sid, key, _, _ in spot_buckets
+                (spot_id, str(cache[key]["office"]), int(cache[key]["x"]), int(cache[key]["y"]))
+                for spot_id, key in spot_buckets
             ],
         )
 
         unique_cells = {
             (str(cache[key]["office"]), int(cache[key]["x"]), int(cache[key]["y"]))
-            for _, key, _, _ in spot_buckets
+            for _, key in spot_buckets
         }
         summary = {
             "spots": len(spot_buckets),
@@ -118,12 +115,10 @@ def resolve_nws_grids(*, force: bool = False) -> dict[str, int]:
         }
         log.info("NWS grid resolution complete: %s", summary)
         return summary
-    finally:
-        con.close()
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
     parser = argparse.ArgumentParser(description="Resolve NWS forecast gridpoints for spots")
     parser.add_argument("--force", action="store_true", help="Ignore cached NWS grid lookups")
     args = parser.parse_args()

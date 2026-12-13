@@ -169,3 +169,112 @@ def test_under_mapped_trees_do_not_receive_full_clear_score() -> None:
     unmapped = compute_subscores(_base_spot(n_trees_50m=0, trees_under_mapped=True))
     assert mapped.trees == 1.0
     assert unmapped.trees == 0.6
+
+
+def test_additional_score_and_warning_branches() -> None:
+    # Open space ban + duplicate hard_no_sites deduplication
+    dup_site = HardNoSite(name="Grandview Cemetery", category="cemetery", distance_m=0.0)
+    banned = score_spot(
+        _base_spot(
+            protected_name="Horsetooth Open Space",
+            protected_class="open_space",
+            hard_no_sites=[dup_site, dup_site],
+            faa_ceiling_ft=200,
+        )
+    )
+    assert banned.tier == "nofly"
+    assert len(banned.hard_no_reasons) == 2  # open space + deduplicated cemetery
+    hard_reasons = build_reasons(
+        _base_spot(
+            protected_name="Horsetooth Open Space",
+            protected_class="open_space",
+            hard_no_sites=[dup_site, dup_site],
+            faa_ceiling_ft=200,
+        ),
+        banned,
+    )
+    assert any("LAANC required" in reason.text for reason in hard_reasons)
+    assert any("Open clearing" in reason.text for reason in hard_reasons)
+
+    # All non-disqualifying warning types and intermediate subscore bands
+    mixed_spot = _base_spot(
+        clear_radius_m=48.0,
+        faa_ceiling_ft=200,
+        faa_airport_name="Northern Colorado Rgnl",
+        stadium_event_nm=4.0,  # > 3.5 NM -> no stadium warning
+        helipad_dist_m=450.0,
+        protected_name="Regional Recreation District",
+        protected_class="recreation",
+        bldg_h_estimated=True,
+        max_bldg_h_100m=16.0,
+        trees_under_mapped=True,
+        n_trees_50m=10,
+        dist_power_line_m=70.0,
+        dist_tower_m=40.0,
+        near_sensitive=["residential"],
+        surface="asphalt",
+        slope_p90_deg=6.2,
+    )
+    mixed_result = score_spot(mixed_spot)
+    assert mixed_result.tier == "ok"
+    assert any("Controlled airspace" in w for w in mixed_result.warnings)
+    assert any("Helipad" in w for w in mixed_result.warnings)
+    assert any("Overlaps Regional Recreation District" in w for w in mixed_result.warnings)
+    assert any("building height estimated" in w for w in mixed_result.warnings)
+    assert any("Few mapped trees" in w for w in mixed_result.warnings)
+    assert not any("stadium" in w.lower() for w in mixed_result.warnings)
+
+    # Check remaining subscore bands (400 ft ceiling, unknown surface, <100 ft ceiling)
+    assert compute_subscores(_base_spot(faa_ceiling_ft=400, surface="unknown")).airspace == 0.9
+    assert compute_subscores(_base_spot(faa_ceiling_ft=400, surface="unknown")).surface == 0.8
+    assert compute_subscores(_base_spot(faa_ceiling_ft=50)).airspace == 0.0
+
+
+def test_reason_builder_branches_across_factors() -> None:
+    # 400 ft LAANC, tower warning, mid trees, zero buildings, mid slope, dusty surface, sensitive
+    spot_a = _base_spot(
+        faa_ceiling_ft=400,
+        dist_power_line_m=120.0,
+        dist_tower_m=40.0,
+        n_trees_50m=3,
+        max_bldg_h_100m=0.0,
+        slope_p90_deg=4.0,
+        surface="sand",
+        near_sensitive=["residential", "school"],
+    )
+    reasons_a = build_reasons(spot_a, score_spot(spot_a))
+    texts_a = [reason.text for reason in reasons_a]
+    assert any("400 ft FAA grid" in text for text in texts_a)
+    assert any("Power/comm tower" in text for text in texts_a)
+    assert any("Dusty/loose surface" in text for text in texts_a)
+    assert any("Borders residential, school" in text for text in texts_a)
+
+    # Low FAA ceiling, close power line, >=8 trees, tall building, steep-ish slope, paved surface
+    spot_b = _base_spot(
+        faa_ceiling_ft=100,
+        dist_power_line_m=50.0,
+        dist_tower_m=120.0,
+        n_trees_50m=12,
+        max_bldg_h_100m=20.0,
+        bldg_h_estimated=True,
+        slope_p90_deg=7.5,
+        surface="asphalt",
+    )
+    reasons_b = build_reasons(spot_b, score_spot(spot_b))
+    texts_b = [reason.text for reason in reasons_b]
+    assert any("Low FAA ceiling" in text for text in texts_b)
+    assert any("Power line 50 m away" in text for text in texts_b)
+    assert any("12 mapped trees" in text for text in texts_b)
+    assert any("Tall building nearby" in text for text in texts_b)
+    assert any("Sloped launch ground" in text for text in texts_b)
+
+    # Neutral power (120 m, no tower) & moderate building (12 m) -> omitted without error
+    spot_c = _base_spot(
+        dist_power_line_m=120.0,
+        dist_tower_m=120.0,
+        max_bldg_h_100m=12.0,
+        surface="asphalt",
+    )
+    reasons_c = build_reasons(spot_c, score_spot(spot_c))
+    assert any("Hard paved surface" in reason.text for reason in reasons_c)
+    assert len(reasons_c) <= MAX_REASONS

@@ -16,13 +16,8 @@ from typing import Any
 
 import httpx
 
-from droneout.config import (
-    CITY_BBOX_WGS84,
-    FAA_ARCGIS_BASE,
-    HTTP_USER_AGENT,
-    RAW_DIR,
-)
-from droneout.db import connect
+from droneout.config import FAA_ARCGIS_BASE, HTTP_USER_AGENT, LOG_FORMAT, RAW_DIR
+from droneout.db import connect, get_working_bbox
 
 log = logging.getLogger(__name__)
 
@@ -77,23 +72,13 @@ FAA_LAYERS: tuple[FaaLayerSpec, ...] = (
 )
 
 
-def _get_working_bbox() -> tuple[float, float, float, float]:
-    meta_path = RAW_DIR / "overture_meta.json"
-    if meta_path.exists():
-        meta = json.loads(meta_path.read_text())
-        bbox = meta.get("working_area_bbox_wgs84")
-        if bbox and len(bbox) == 4:
-            return (float(bbox[0]), float(bbox[1]), float(bbox[2]), float(bbox[3]))
-    return CITY_BBOX_WGS84
-
-
 def _query_arcgis_geojson(
     client: httpx.Client,
     spec: FaaLayerSpec,
     bbox: tuple[float, float, float, float],
 ) -> dict[str, Any]:
-    x0, y0, x1, y1 = bbox
-    pad = spec.pad_deg
+    min_lon, min_lat, max_lon, max_lat = bbox
+    pad_deg = spec.pad_deg
     url = f"{FAA_ARCGIS_BASE}/{spec.service}/FeatureServer/0/query"
     all_features: list[dict[str, Any]] = []
     offset = 0
@@ -101,7 +86,9 @@ def _query_arcgis_geojson(
 
     while True:
         params = {
-            "geometry": f"{x0 - pad},{y0 - pad},{x1 + pad},{y1 + pad}",
+            "geometry": (
+                f"{min_lon - pad_deg},{min_lat - pad_deg},{max_lon + pad_deg},{max_lat + pad_deg}"
+            ),
             "geometryType": "esriGeometryEnvelope",
             "inSR": "4326",
             "spatialRel": "esriSpatialRelIntersects",
@@ -113,9 +100,9 @@ def _query_arcgis_geojson(
             "resultOffset": str(offset),
             "f": "geojson",
         }
-        resp = client.get(url, params=params)
-        resp.raise_for_status()
-        payload = resp.json()
+        response = client.get(url, params=params)
+        response.raise_for_status()
+        payload = response.json()
         if "error" in payload:
             raise RuntimeError(f"FAA ArcGIS error for {spec.service}: {payload['error']}")
         if payload.get("type") != "FeatureCollection":
@@ -131,11 +118,10 @@ def _query_arcgis_geojson(
 
 
 def _load_into_duckdb(layer_paths: dict[str, tuple[Path, int]]) -> None:
-    con = connect(load_httpfs=False)
-    try:
-        for table_name, (path, count) in layer_paths.items():
-            if count > 0:
-                con.execute(
+    with connect(load_httpfs=False) as connection:
+        for table_name, (path, feature_count) in layer_paths.items():
+            if feature_count > 0:
+                connection.execute(
                     f"""
                     CREATE OR REPLACE TABLE {table_name} AS
                     SELECT * REPLACE (ST_SetCRS(geom, 'OGC:CRS84') AS geom)
@@ -143,7 +129,7 @@ def _load_into_duckdb(layer_paths: dict[str, tuple[Path, int]]) -> None:
                     """
                 )
             else:
-                con.execute(
+                connection.execute(
                     f"""
                     CREATE OR REPLACE TABLE {table_name} (
                         name VARCHAR,
@@ -151,8 +137,6 @@ def _load_into_duckdb(layer_paths: dict[str, tuple[Path, int]]) -> None:
                     )
                     """
                 )
-    finally:
-        con.close()
 
 
 def fetch_faa(*, force: bool = False) -> dict[str, int]:
@@ -163,42 +147,44 @@ def fetch_faa(*, force: bool = False) -> dict[str, int]:
         spec.table_name: FAA_RAW_DIR / f"{spec.table_name}.geojson" for spec in FAA_LAYERS
     }
 
-    if not force and meta_path.exists() and all(p.exists() for p in layer_files.values()):
-        meta = json.loads(meta_path.read_text())
-        counts: dict[str, int] = meta["counts"]
-        _load_into_duckdb({k: (layer_files[k], counts[k]) for k in counts})
-        log.info("Using cached FAA GeoJSON layers (%s): %s", meta["fetched_at_utc"], counts)
+    if not force and meta_path.exists() and all(path.exists() for path in layer_files.values()):
+        metadata = json.loads(meta_path.read_text())
+        counts: dict[str, int] = metadata["counts"]
+        _load_into_duckdb(
+            {table_name: (layer_files[table_name], counts[table_name]) for table_name in counts}
+        )
+        log.info("Using cached FAA GeoJSON layers (%s): %s", metadata["fetched_at_utc"], counts)
         return counts
 
-    bbox = _get_working_bbox()
+    bbox = get_working_bbox()
     counts = {}
     layer_paths: dict[str, tuple[Path, int]] = {}
 
     with httpx.Client(headers={"User-Agent": HTTP_USER_AGENT}, timeout=60.0) as client:
         for spec in FAA_LAYERS:
             log.info("Fetching FAA layer %s...", spec.service)
-            fc = _query_arcgis_geojson(client, spec, bbox)
-            out_path = layer_files[spec.table_name]
-            out_path.write_text(json.dumps(fc))
-            n = len(fc["features"])
-            counts[spec.table_name] = n
-            layer_paths[spec.table_name] = (out_path, n)
-            log.info("  %s -> %d features", spec.table_name, n)
+            feature_collection = _query_arcgis_geojson(client, spec, bbox)
+            output_path = layer_files[spec.table_name]
+            output_path.write_text(json.dumps(feature_collection))
+            feature_count = len(feature_collection["features"])
+            counts[spec.table_name] = feature_count
+            layer_paths[spec.table_name] = (output_path, feature_count)
+            log.info("  %s -> %d features", spec.table_name, feature_count)
 
     _load_into_duckdb(layer_paths)
 
-    meta = {
+    metadata = {
         "fetched_at_utc": datetime.now(UTC).isoformat(),
         "bbox_wgs84": list(bbox),
         "counts": counts,
     }
-    meta_path.write_text(json.dumps(meta, indent=2) + "\n")
+    meta_path.write_text(json.dumps(metadata, indent=2) + "\n")
     log.info("FAA fetch complete: %s", counts)
     return counts
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
     parser = argparse.ArgumentParser(description="Fetch FAA airspace layers")
     parser.add_argument("--force", action="store_true", help="Re-download even if cached")
     args = parser.parse_args()

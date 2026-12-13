@@ -17,6 +17,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=8.3.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.9.0",
 ]
 
@@ -32,7 +33,14 @@ target-version = "py312"
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM"]
+select = [
+    "E", "F", "I", "UP", "B", "SIM", "ARG", "C4", "RET", "PIE", "RUF",
+    "FBT", "DTZ", "PTH", "ERA", "A", "PLW", "PLC", "PLE", "PERF", "C901", "T20",
+    "ANN001", "ANN2",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"droneout/schema.py" = ["T201"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

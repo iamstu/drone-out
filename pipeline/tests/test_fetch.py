@@ -36,6 +36,10 @@ def test_compute_slope_preserves_nodata() -> None:
     assert slope[0, 0] == NODATA_VAL
     assert slope[3, 3] == pytest.approx(0.0)
 
+    all_nodata = np.full((4, 4), NODATA_VAL, dtype=np.float32)
+    with pytest.raises(ValueError, match="no valid cells"):
+        compute_slope_deg(all_nodata, pixel_size_m=10.0, nodata=NODATA_VAL)
+
 
 def test_build_working_area_expands_bounds() -> None:
     city = box(-105.10, 40.54, -105.05, 40.60)
