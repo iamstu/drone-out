@@ -53,7 +53,7 @@ web/ (Static React + TypeScript + MapLibre GL JS)
 | Airspace ceilings, stadium TFR, RC club fields | FAA UAS Data Delivery System | `0–400 ft` LAANC grids, stadium 3/3.5 NM warnings (Canvas Stadium, Oracle Park, DKR-Texas Memorial Stadium), club fields |
 | Terrain slope & elevation | USGS 3DEP 1/3 arc-second (~10 m) | `>10°` launch-slope hard-no & flatness subscore |
 | Live 12-hour wind, gusts, temp & rain | NOAA / NWS (`api.weather.gov`) | Client-side flyability for Mini (`<15/20 mph`) & Standard (`<18/24 mph`), 6-hour strip, and **Best daylight window (12h)** |
-| Ground-truth pilot overrides | `pipeline/overrides.json` | Zero-backend `"Report an issue"` flow in `SpotSheet` that generates an override snippet to flip a spot to `nofly` or attach a verified note on the next build |
+| Maintainer spot overrides | `pipeline/overrides.json` | Offline override file applied during export to flip a verified spot to `nofly` or attach a warning note on the next build (pilot-facing reporting UI intentionally deferred) |
 
 ### Scoring Model (0–100, Transparent in UI)
 Every weight lives in [pipeline/droneout/config.py](pipeline/droneout/config.py) and is displayed in the app's **About** modal:
@@ -69,7 +69,7 @@ Every weight lives in [pipeline/droneout/config.py](pipeline/droneout/config.py)
 | **Static pre-computed data, no backend** | Everything except live NWS wind runs offline into ~345–460 KB per city of static GeoJSON (`{city}/spots.geojson` + `{city}/overlays.geojson`). Gives zero-cost hosting, fast loads, and high reliability. Monthly Overture updates could run via a scheduled GitHub Action without adding a server. |
 | **Curated multi-city bundles (Fort Collins + San Francisco + Austin)** | Keeps each city payload tiny, lets us validate outputs against satellite imagery and real local rules (Fort Collins Muni Code §23-193, SF National Park Service / GGNRA bans, Texas State Parks & Austin nature preserves), and proves the same parameterized pipeline works across different geographies. All city config lives in `config.py` and `cities.ts`. |
 | **Overture PMTiles streamed in prod, local extract optional** | Fort Collins PMTiles total ~75 MB, so `web/public/data/tiles/` is gitignored. In local dev, `useSpots.ts` uses local tiles for the default city (`foco`) if `make basemap` was run; additional cities (`sf`, `austin`) and all production builds stream directly from Overture's public CORS-enabled S3 PMTiles with zero 404 probe. |
-| **Cut: Community star/thumbs ratings** | Requires auth, a database, moderation, and suffers from cold-start empty states. A zero-backend `"Report a spot issue"` flow backed by a checked-in `overrides.json` is a better next step. |
+| **Cut: Community star/thumbs ratings & user issue reporting** | Requires auth, a database, moderation, and suffers from cold-start empty states. The offline pipeline supports checked-in maintainer overrides (`pipeline/overrides.json`), while a pilot-facing submission workflow is deferred until there is a lightweight intake backend. |
 | **Cut: Terrain-wind amplification (TPI)** | Multiplying NWS wind direction by DEM ridge/valley exposure is unvalidated without anemometer ground truth; honest surface-wind gust limits with a 33 ft altitude-shear note are far more trustworthy. |
 | **Cut: 1 m LiDAR DEM** | Much larger download with negligible impact on park-scale launch decisions compared to USGS 1/3 arc-second (~10 m) COG window reads. |
 | **Never claim "legal"** | No national dataset captures every municipal park ordinance or temporary park signage. The app reports suitability and known restrictions only, and links FAA B4UFLY on every spot card. |
@@ -124,6 +124,7 @@ Schema single source of truth: `pipeline/droneout/schema.py` generates `web/src/
 1. **Monthly GitHub Actions refresh:** Poll Overture's STAC catalog monthly, rerun `make data` for each configured city, and open a PR for automatic static redeployment.
 2. **Additional metros & tiled nationwide expansion:** Add more cities to `config.py` / `cities.ts` (or pack batch-processed metro outputs into `spots.pmtiles` on R2 for nationwide viewport streaming).
 3. **Playwright E2E smoke test:** Automated browser verification of map render, city switching, spot selection, and mocked NWS fallback on every PR.
+4. **Pilot spot-issue reporting workflow:** Add a lightweight submission intake (e.g. moderated form -> `pipeline/overrides.json` PR) so pilots can flag new "No Drones" signage, locked gates, or temporary construction.
 
 ### Longer-Term Ideas
 - **Seasonal migratory bird & territorial wildlife advisories:** Integrate eBird / USFWS migratory flyway and seasonal nesting datasets to flag parks near ponds and wetlands during peak activity for aggressive or territorial species — notably Canada geese (a real hazard around Fort Collins parks like City Park and Sheldon Lake) and nesting raptors — surfacing seasonal warnings to protect both wildlife and drones.

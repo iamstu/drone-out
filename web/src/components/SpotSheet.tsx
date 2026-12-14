@@ -8,7 +8,6 @@ import { TIER_META, spotBadgeSymbol, spotMarkerColor } from "../lib/tiers";
 import type { Amenities, SpotFeature } from "../types/spot";
 import { ReasonList } from "./ReasonList";
 import { SpotMetrics } from "./SpotMetrics";
-import { SpotReportBox } from "./SpotReportBox";
 import { WindStrip } from "./WindStrip";
 import styles from "./SpotSheet.module.css";
 
@@ -176,13 +175,6 @@ export function SpotSheet({
           B4UFLY &#x2197;
         </a>
       </div>
-
-      <SpotReportBox
-        spotId={props.id}
-        spotName={props.name}
-        lon={lon}
-        lat={lat}
-      />
 
       <p className={styles.disclaimer}>
         Suitability estimate only - not legal flight permission. Always check
