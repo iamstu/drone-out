@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pydantic import BaseModel, ConfigDict, Field
 
 from droneout.config import (
+    ACTIVE_CITY,
     CLUB_FIELD_SCORE_FLOOR,
     FAA_MAX_CEILING_FT,
     MAX_LAUNCH_SLOPE_DEG,
@@ -180,13 +181,26 @@ def _is_banned_protected(name: str | None, protected_class: str | None) -> str |
         return None
     label = name or "Protected Area"
     lower_name, lower_class = label.lower(), (protected_class or "").lower()
-    if lower_class == "state_park" or "state park" in lower_name:
-        return (
-            f"Inside {label}. Colorado State Parks prohibit drones outside designated model fields."
-        )
+    if (
+        lower_class == "national_park"
+        or "national recreation area" in lower_name
+        or "national monument" in lower_name
+        or "presidio" in lower_name
+    ):
+        return f"Inside {label}. National Park Service lands prohibit recreational drones."
+    if (
+        lower_class == "state_park"
+        or "state park" in lower_name
+        or "state recreation area" in lower_name
+    ):
+        return f"Inside {label}. State Parks prohibit drones outside designated model fields."
     if "natural area" in lower_name:
-        return f"Inside {label}. Fort Collins bans drones in Natural Areas (Muni Code Sec. 23-193)."
-    if "open space" in lower_name or lower_class in ("nature_reserve", "national_park"):
+        note = (
+            ACTIVE_CITY.natural_area_ban_note
+            or "Protected natural area - recreational drones restricted."
+        )
+        return f"Inside {label}. {note}"
+    if "open space" in lower_name or lower_class == "nature_reserve":
         return f"Inside {label}. Protected natural/open space - recreational drones restricted."
     return None
 

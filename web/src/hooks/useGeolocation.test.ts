@@ -76,6 +76,14 @@ describe("useGeolocation", () => {
     expect(result.current.error).toBe(
       "Location permission denied - centered on Fort Collins.",
     );
+
+    const sfHook = renderHook(() => useGeolocation("San Francisco"));
+    act(() => {
+      sfHook.result.current.locate();
+    });
+    expect(sfHook.result.current.error).toBe(
+      "Location permission denied - centered on San Francisco.",
+    );
   });
 
   it("reports a generic error for non-permission geolocation failures", () => {

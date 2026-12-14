@@ -1,0 +1,34 @@
+{
+  "city": "Fort Collins",
+  "citySlug": "foco",
+  "displayName": "Fort Collins, CO",
+  "overtureRelease": "2026-11-18.0",
+  "faaFetchedAtUtc": "2026-12-11T02:13:19.826143+00:00",
+  "demSource": "USGS 3DEP 1/3 arc-second",
+  "demTiles": [
+    "n41w106",
+    "n41w105"
+  ],
+  "generatedAtUtc": "2026-12-14T17:37:59.991511+00:00",
+  "gitSha": "f2558a6",
+  "scoreWeights": {
+    "open": 30,
+    "trees": 15,
+    "power": 15,
+    "buildings": 10,
+    "people": 10,
+    "airspace": 10,
+    "slope": 5,
+    "surface": 5
+  },
+  "tierCutoffs": {
+    "great": 75,
+    "ok": 50
+  },
+  "totalSpots": 172,
+  "countsByTier": {
+    "great": 61,
+    "ok": 60,
+    "nofly": 51
+  }
+}

@@ -146,18 +146,27 @@ def _fetch_working_area(
 ) -> tuple[float, float, float, float]:
     min_lon, min_lat, max_lon, max_lat = CITY_BBOX_WGS84
     log.info("Fetching %s city boundary from Overture %s...", CITY_NAME, OVERTURE_RELEASE)
+    # Clip to CITY_BBOX_WGS84 so offshore enclaves (e.g. SF's Farallon Islands) don't bloat bbox
     connection.execute(
         f"""
         CREATE OR REPLACE TABLE city_boundary AS
-        SELECT id, names.primary AS name, geometry
+        SELECT
+            id,
+            names.primary AS name,
+            ST_Intersection(
+                geometry,
+                ST_MakeEnvelope({min_lon}, {min_lat}, {max_lon}, {max_lat})
+            ) AS geometry
         FROM read_parquet(
             '{OVERTURE_S3_PREFIX}/theme=divisions/type=division_area/*',
             hive_partitioning=1
         )
         WHERE bbox.xmin < {max_lon} AND bbox.xmax > {min_lon}
           AND bbox.ymin < {max_lat} AND bbox.ymax > {min_lat}
-          AND subtype = 'locality'
+          AND subtype IN ('locality', 'county')
           AND names.primary = ?
+        ORDER BY CASE WHEN subtype = 'locality' THEN 0 ELSE 1 END
+        LIMIT 1
         """,
         [CITY_NAME],
     )

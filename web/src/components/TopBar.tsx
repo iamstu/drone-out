@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
+import type { CitySlug } from "../lib/cities";
 import type { DroneClass } from "../lib/flyability";
+import { CityDropdown } from "./CityDropdown";
 import { DroneClassToggle } from "./DroneClassToggle";
 import styles from "./TopBar.module.css";
 
@@ -28,7 +30,13 @@ interface TopBarLocationProps {
   onLocate: () => void;
 }
 
+interface TopBarCityProps {
+  value: CitySlug;
+  onChange: (city: CitySlug) => void;
+}
+
 interface TopBarProps {
+  city: TopBarCityProps;
   search: TopBarSearchProps;
   wind: TopBarWindProps;
   location: TopBarLocationProps;
@@ -129,6 +137,7 @@ function MobileFilterDropdown({
 }
 
 export function TopBar({
+  city,
   search,
   wind,
   location,
@@ -143,7 +152,7 @@ export function TopBar({
           </span>
           <div>
             <h1 className={styles.title}>Drone Out</h1>
-            <span className={styles.city}>Fort Collins, CO</span>
+            <CityDropdown value={city.value} onChange={city.onChange} />
           </div>
         </div>
 

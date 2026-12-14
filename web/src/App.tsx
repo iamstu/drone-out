@@ -9,6 +9,7 @@ import { useGeolocation } from "./hooks/useGeolocation";
 import { useSpots } from "./hooks/useSpots";
 import { useUrlState } from "./hooks/useUrlState";
 import { useWind } from "./hooks/useWind";
+import { getCityBySlug, type CitySlug } from "./lib/cities";
 import { distanceMeters } from "./lib/distance";
 import {
   countSpotsByFilter,
@@ -29,24 +30,17 @@ const DEFAULT_LAYERS: LayerVisibility = {
 function loadStatusMessage(
   error: string | null,
   ready: boolean,
+  cityName: string,
 ): string | null {
   if (error) return `Could not load map data: ${error}`;
-  if (!ready) return "Loading Fort Collins spots...";
+  if (!ready) return `Loading ${cityName} spots...`;
   return null;
 }
 
 export function App(): ReactElement {
-  const { spots, overlays, meta, tilesBaseUrl, loading, error } = useSpots();
   const {
-    entries: windEntries,
-    forecasts,
-    isLoading: windLoading,
-    apiUnavailable,
-    loadForGrid,
-    loadForSpots,
-  } = useWind();
-  const geo = useGeolocation();
-  const {
+    city: citySlug,
+    setCity,
     selectedId,
     setSelectedId,
     filter,
@@ -56,6 +50,18 @@ export function App(): ReactElement {
     flyableNow,
     setFlyableNow,
   } = useUrlState();
+  const activeCity = getCityBySlug(citySlug);
+  const { spots, overlays, meta, tilesBaseUrl, loading, error } =
+    useSpots(citySlug);
+  const {
+    entries: windEntries,
+    forecasts,
+    isLoading: windLoading,
+    apiUnavailable,
+    loadForGrid,
+    loadForSpots,
+  } = useWind();
+  const geo = useGeolocation(activeCity.name);
 
   const [query, setQuery] = useState("");
   const [userSortMode, setUserSortMode] = useState<SortMode | null>(null);
@@ -125,6 +131,11 @@ export function App(): ReactElement {
     ? windEntries[gridKey(selectedSpot.properties.nwsGrid)]
     : undefined;
 
+  const handleSelectCity = (nextCity: CitySlug): void => {
+    setCity(nextCity);
+    setQuery("");
+  };
+
   const handleSelectSpot = (spotId: string): void => {
     setSelectedId(spotId);
     setMobileSheet((previousMode) =>
@@ -134,11 +145,16 @@ export function App(): ReactElement {
   const statusMessage = loadStatusMessage(
     error,
     !loading && tilesBaseUrl !== null,
+    activeCity.name,
   );
 
   return (
     <div className={styles.shell}>
       <TopBar
+        city={{
+          value: citySlug,
+          onChange: handleSelectCity,
+        }}
         search={{
           query,
           onQueryChange: setQuery,
@@ -200,6 +216,7 @@ export function App(): ReactElement {
 
           <section className={styles.mapPane}>
             <MapView
+              city={activeCity}
               tilesBaseUrl={tilesBaseUrl}
               spots={filteredSpots}
               overlays={overlays}
@@ -216,7 +233,11 @@ export function App(): ReactElement {
       )}
 
       {aboutOpen && (
-        <AboutPanel meta={meta} onClose={() => setAboutOpen(false)} />
+        <AboutPanel
+          city={activeCity}
+          meta={meta}
+          onClose={() => setAboutOpen(false)}
+        />
       )}
     </div>
   );

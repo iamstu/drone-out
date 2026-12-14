@@ -1,0 +1,26 @@
+{
+  "cities": [
+    {
+      "slug": "foco",
+      "name": "Fort Collins",
+      "state": "CO",
+      "displayName": "Fort Collins, CO",
+      "center": [
+        -105.075,
+        40.565
+      ],
+      "defaultZoom": 11.6
+    },
+    {
+      "slug": "sf",
+      "name": "San Francisco",
+      "state": "CA",
+      "displayName": "San Francisco, CA",
+      "center": [
+        -122.435,
+        37.765
+      ],
+      "defaultZoom": 12.0
+    }
+  ]
+}

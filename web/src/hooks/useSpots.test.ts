@@ -203,4 +203,27 @@ describe("useSpots", () => {
     await Promise.resolve();
     expect(secondMount.result.current.error).toBeNull();
   });
+
+  it("loads per-city data path and skips local PMTiles probe for non-default cities", async () => {
+    const requestedUrls: string[] = [];
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      requestedUrls.push(`${init?.method ?? "GET"} ${url}`);
+      if (url.endsWith("meta.json")) {
+        return Promise.resolve(makeJsonResponse({ ...SAMPLE_META, city: "San Francisco" }));
+      }
+      return Promise.resolve(
+        makeJsonResponse({ type: "FeatureCollection", features: [] }),
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { result } = renderHook(() => useSpots("sf"));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(requestedUrls.some((entry) => entry.startsWith("HEAD "))).toBe(false);
+    expect(requestedUrls.some((entry) => entry.includes("data/sf/spots.geojson"))).toBe(true);
+    expect(result.current.tilesBaseUrl).toBe(
+      `${URLS.overtureTilesRoot}/${SAMPLE_META.overtureRelease}`,
+    );
+  });
 });

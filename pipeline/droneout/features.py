@@ -22,6 +22,8 @@ from shapely.geometry.base import BaseGeometry
 
 from droneout.candidates_geom import extract_polygons
 from droneout.config import (
+    CITY_FALLBACK_ELEV_M,
+    CITY_ID_PREFIX,
     CRIT_POWER_BUFFER_M,
     EXPORT_CRS,
     FEET_TO_METERS,
@@ -46,7 +48,7 @@ log = logging.getLogger(__name__)
 POWER_SEARCH_RADIUS_M = 500.0  # Beyond 500 m, overhead lines don't affect local launch scoring
 AMENITY_SEARCH_RADIUS_M = 800.0  # ~10-minute walk for restrooms/water/parking
 HELIPAD_SEARCH_RADIUS_M = 1500.0  # Query margin for the <1000 m helipad proximity warning
-FOCO_FALLBACK_ELEV_M = 1525.0  # Mean FoCo elevation used for outlying club fields outside DEM
+FALLBACK_ELEV_M = CITY_FALLBACK_ELEV_M  # City mean elevation for outlying club fields outside DEM
 
 
 @dataclass(frozen=True)
@@ -87,12 +89,12 @@ def _sample_dem_and_slope(
     """Return `(slope_deg, slope_p90_deg, elev_m)` at a metric point & clear circle."""
     bounds = dem_dataset.bounds
     if not (bounds.left <= point.x <= bounds.right and bounds.bottom <= point.y <= bounds.top):
-        return (0.0, 0.0, FOCO_FALLBACK_ELEV_M)
+        return (0.0, 0.0, FALLBACK_ELEV_M)
 
     elevation_m = float(next(dem_dataset.sample([(point.x, point.y)]))[0])
     slope_degrees = float(next(slope_dataset.sample([(point.x, point.y)]))[0])
     if not np.isfinite(elevation_m) or elevation_m == NODATA_VAL:
-        elevation_m = FOCO_FALLBACK_ELEV_M
+        elevation_m = FALLBACK_ELEV_M
     if not np.isfinite(slope_degrees) or slope_degrees == NODATA_VAL:
         slope_degrees = 0.0
 
@@ -156,7 +158,7 @@ def _build_protected_spots(protected_gdf: gpd.GeoDataFrame) -> list[RawSpot]:
         digest = hashlib.sha256(f"protected|{overture_id}".encode()).hexdigest()[:10]
         spots.append(
             RawSpot(
-                spot_id=f"foco-prot-{digest}",
+                spot_id=f"{CITY_ID_PREFIX}-prot-{digest}",
                 name=name,
                 kind="park",
                 clear_radius_m=0.0,
@@ -186,7 +188,7 @@ def _build_club_field_spots(fixed_sites_gdf: gpd.GeoDataFrame) -> list[RawSpot]:
         digest = hashlib.sha256(f"faa-club|{name}".encode()).hexdigest()[:10]
         spots.append(
             RawSpot(
-                spot_id=f"foco-club-{digest}",
+                spot_id=f"{CITY_ID_PREFIX}-club-{digest}",
                 name=name,
                 kind="club_field",
                 clear_radius_m=radius_m,

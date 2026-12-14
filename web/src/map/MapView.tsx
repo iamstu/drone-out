@@ -5,6 +5,7 @@ import { Protocol } from "pmtiles";
 import type { FeatureCollection } from "geojson";
 import type { LayerVisibility } from "../components/LayerToggle";
 import type { UserLocation } from "../hooks/useGeolocation";
+import type { CityConfig } from "../lib/cities";
 import { MAP_LAYERS, MAP_SOURCES } from "../lib/constants";
 import { distanceMeters } from "../lib/distance";
 import type { SpotFeature } from "../types/spot";
@@ -24,8 +25,6 @@ import {
 } from "./spotLayers";
 import styles from "./MapView.module.css";
 
-const FOCO_CENTER: [number, number] = [-105.075, 40.565];
-const FOCO_ZOOM = 11.6;
 const AUTO_PAN_MAX_DIST_M = 50_000;
 
 let pmtilesRegistered = false;
@@ -91,6 +90,13 @@ function bindSpotInteractions(
   });
 }
 
+function collapseAttribution(container: HTMLElement): void {
+  const attrib = container.querySelector(".maplibregl-ctrl-attrib");
+  if (!attrib) return;
+  attrib.classList.remove("maplibregl-compact-show");
+  attrib.removeAttribute("open");
+}
+
 function userLocationCollection(location: UserLocation): FeatureCollection {
   return {
     type: "FeatureCollection",
@@ -107,6 +113,7 @@ function userLocationCollection(location: UserLocation): FeatureCollection {
 function syncUserLocation(
   map: maplibregl.Map,
   location: UserLocation | null,
+  cityCenter: [number, number],
 ): void {
   if (!location) {
     setGeoJsonData(map, MAP_SOURCES.userLocation, emptyFeatureCollection());
@@ -117,12 +124,12 @@ function syncUserLocation(
     MAP_SOURCES.userLocation,
     userLocationCollection(location),
   );
-  // Only auto-pan if within 50 km of Fort Collins so remote reviewers stay on the city.
+  // Only auto-pan if within 50 km of the active city so remote reviewers stay on the city.
   const distanceFromCityM = distanceMeters(
     location.lon,
     location.lat,
-    FOCO_CENTER[0],
-    FOCO_CENTER[1],
+    cityCenter[0],
+    cityCenter[1],
   );
   if (distanceFromCityM < AUTO_PAN_MAX_DIST_M) {
     map.flyTo({
@@ -134,6 +141,7 @@ function syncUserLocation(
 }
 
 interface MapViewProps {
+  city: CityConfig;
   tilesBaseUrl: string;
   spots: SpotFeature[];
   overlays: FeatureCollection | null;
@@ -144,8 +152,15 @@ interface MapViewProps {
 }
 
 export function MapView(props: MapViewProps): ReactElement {
-  const { tilesBaseUrl, spots, overlays, selectedSpot, layers, userLocation } =
-    props;
+  const {
+    city,
+    tilesBaseUrl,
+    spots,
+    overlays,
+    selectedSpot,
+    layers,
+    userLocation,
+  } = props;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const loadedRef = useRef(false);
@@ -169,8 +184,8 @@ export function MapView(props: MapViewProps): ReactElement {
         initial.spots,
         initial.selectedSpot?.properties.id ?? "",
       ),
-      center: FOCO_CENTER,
-      zoom: FOCO_ZOOM,
+      center: initial.city.center,
+      zoom: initial.city.defaultZoom,
       minZoom: 9.5,
       maxZoom: 17.5,
       attributionControl: false,
@@ -186,6 +201,7 @@ export function MapView(props: MapViewProps): ReactElement {
 
     map.on("load", () => {
       loadedRef.current = true;
+      collapseAttribution(container);
       const latest = latestRef.current;
       setGeoJsonData(
         map,
@@ -197,7 +213,9 @@ export function MapView(props: MapViewProps): ReactElement {
       }
       applyLayerVisibility(map, latest.layers);
       if (latest.selectedSpot) syncSelectedSpot(map, latest.selectedSpot);
-      if (latest.userLocation) syncUserLocation(map, latest.userLocation);
+      if (latest.userLocation) {
+        syncUserLocation(map, latest.userLocation, latest.city.center);
+      }
       bindSpotInteractions(map, latestRef);
     });
 
@@ -237,9 +255,19 @@ export function MapView(props: MapViewProps): ReactElement {
 
   useEffect(() => {
     if (mapRef.current && loadedRef.current) {
-      syncUserLocation(mapRef.current, userLocation);
+      mapRef.current.flyTo({
+        center: city.center,
+        zoom: city.defaultZoom,
+        duration: 900,
+      });
     }
-  }, [userLocation]);
+  }, [city]);
+
+  useEffect(() => {
+    if (mapRef.current && loadedRef.current) {
+      syncUserLocation(mapRef.current, userLocation, city.center);
+    }
+  }, [userLocation, city.center]);
 
   useEffect(() => {
     if (mapRef.current && loadedRef.current) {
@@ -252,7 +280,7 @@ export function MapView(props: MapViewProps): ReactElement {
       ref={containerRef}
       className={styles.map}
       role="region"
-      aria-label="Fort Collins drone launch spots map"
+      aria-label={`${city.name} drone launch spots map`}
     />
   );
 }

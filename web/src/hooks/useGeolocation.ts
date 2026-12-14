@@ -14,7 +14,9 @@ interface GeolocationState {
   locate: () => void;
 }
 
-export function useGeolocation(): GeolocationState {
+export function useGeolocation(
+  fallbackCityName = "Fort Collins",
+): GeolocationState {
   const [location, setLocation] = useState<UserLocation | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +39,7 @@ export function useGeolocation(): GeolocationState {
       (geoError) => {
         setError(
           geoError.code === geoError.PERMISSION_DENIED
-            ? "Location permission denied - centered on Fort Collins."
+            ? `Location permission denied - centered on ${fallbackCityName}.`
             : "Could not determine your location.",
         );
         setLoading(false);
@@ -48,7 +50,7 @@ export function useGeolocation(): GeolocationState {
         maximumAge: 60_000,
       },
     );
-  }, []);
+  }, [fallbackCityName]);
 
   return { location, loading, error, locate };
 }

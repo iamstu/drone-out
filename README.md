@@ -1,9 +1,9 @@
 # Drone Out
 
-**Drone Out shows recreational drone pilots in Fort Collins, CO where they can launch nearby — open, flat, clear of obstacles, within known FAA & local rules, and flyable in today's wind — with a plain-language explanation for every rating.**
+**Drone Out shows recreational drone pilots where they can launch nearby — open, flat, clear of obstacles, within known FAA & local rules, and flyable in today's wind — with a plain-language explanation for every rating.**
 
 > **Live app:** https://drone-out.onrender.com
-> **Target city:** Fort Collins, CO · **Overture Maps release:** `2026-11-18.0` (pinned)
+> **Supported cities:** Fort Collins, CO (`172` spots) · San Francisco, CA (`159` spots) · **Overture Maps release:** `2026-11-18.0` (pinned)
 
 ---
 
@@ -13,10 +13,10 @@ Existing drone apps (FAA B4UFLY, Aloft) answer *"Is the airspace restricted?"*, 
 
 Overture Maps is uniquely well-suited for that second question because it unifies **six themes in one open schema** — parks and protected land (`base/land_use`), building footprints and heights (`buildings`), mapped trees (`base/land`), power lines, towers, restrooms, water, and parking (`base/infrastructure`), roads (`transportation`), and sensitive POIs like schools, hospitals, churches, cemeteries, museums, and government offices (`places`). Combining those layers via metric-CRS spatial subtraction and `shapely.maximum_inscribed_circle` yields concrete launch points, clear radii, and human-readable reasons.
 
-**Why Fort Collins?** Before writing code, I probed San Francisco, Leander TX, and Fort Collins CO against Overture and FAA data:
-- **San Francisco** sits heavily under SFO/OAK `0 ft` ceilings and NPS bans (Presidio, Crissy Field, Ocean Beach), making the map mostly red.
-- **Leander, TX** has no controlled airspace at all (every spot is 400 ft uncontrolled) and sparse OSM tree mapping.
-- **Fort Collins, CO** has rich Overture coverage, a real gradient of FAA LAANC ceilings (`0 / 100 / 200 / 400 ft`) around Northern Colorado Regional Airport, a 3 NM stadium event zone (Canvas Stadium), 3 official FAA recreational club fields, foothill terrain slope, and a municipal Natural Area drone ban (Muni Code §23-193) that can be enforced directly from Overture's `protected` layer.
+**Why Fort Collins + San Francisco?** Before writing code, I probed San Francisco, Leander TX, and Fort Collins CO against Overture and FAA data:
+- **Fort Collins, CO (default):** Rich Overture coverage, a clean gradient of FAA LAANC ceilings (`0 / 100 / 200 / 400 ft`) around Northern Colorado Regional Airport, a 3 NM stadium event zone (Canvas Stadium), 3 official FAA recreational club fields, foothill terrain slope, and a municipal Natural Area drone ban (Muni Code §23-193) enforced directly from Overture's `protected` layer.
+- **San Francisco, CA (built-in city switcher):** Demonstrates the exact same parameterized pipeline on a completely different metro — coastal hills where USGS 3DEP slope filters out steep parks (Bernal Heights, Billy Goat Hill, Alta Plaza), National Park Service bans (GGNRA / Alcatraz / Maritime NHP), SFO/OAK LAANC ceilings, Oracle Park's 3 NM event ring, `SF Drone School - GAA Fields` FAA club site, and clear urban launch spaces like Moscone Rec Center, John McLaren Park, and Golden Gate Park.
+- **Leander, TX (skipped for v1):** No controlled airspace (every spot is 400 ft uncontrolled) and sparse OSM tree mapping.
 
 ---
 
@@ -99,11 +99,12 @@ make setup
 make dev
 # -> http://localhost:5173
 
-# 3. Run all tests (45 pytest + 69 vitest) and linters (ruff, eslint, tsc)
+# 3. Run all tests (47 pytest + 72 vitest) and linters (ruff, eslint, tsc)
 make lint test
 
-# 4. Re-run the full offline data pipeline from Overture S3, FAA ArcGIS, USGS DEM, and NWS
-make data
+# 4. Re-run the full offline data pipeline for any configured city (`foco` or `sf`)
+make data CITY=foco
+make data CITY=sf
 
 # 5. (Optional) Extract local Fort Collins Overture PMTiles for offline dev
 make basemap
@@ -117,9 +118,9 @@ Schema single source of truth: `pipeline/droneout/schema.py` generates `web/src/
 ---
 
 ## What I'd Do Next
-1. **Monthly GitHub Actions refresh:** Poll Overture's STAC catalog monthly, rerun `make data`, and open a PR for automatic static redeployment.
-2. **Multi-city switcher:** Add a second city config (e.g., Leander, TX or Denver, CO) using the existing parameterized pipeline.
-3. **Playwright E2E smoke test:** Automated browser verification of map render, spot selection, and mocked NWS fallback on every PR.
+1. **Monthly GitHub Actions refresh:** Poll Overture's STAC catalog monthly, rerun `make data` for each configured city, and open a PR for automatic static redeployment.
+2. **Additional metros & tiled nationwide expansion:** Add more cities to `config.py` / `cities.ts` (or pack batch-processed metro outputs into `spots.pmtiles` on R2 for nationwide viewport streaming).
+3. **Playwright E2E smoke test:** Automated browser verification of map render, city switching, spot selection, and mocked NWS fallback on every PR.
 
 ### Longer-Term Ideas
 - **Seasonal migratory bird & territorial wildlife advisories:** Integrate eBird / USFWS migratory flyway and seasonal nesting datasets to flag parks near ponds and wetlands during peak activity for aggressive or territorial species — notably Canada geese (a real hazard around Fort Collins parks like City Park and Sheldon Lake) and nesting raptors — surfacing seasonal warnings to protect both wildlife and drones.

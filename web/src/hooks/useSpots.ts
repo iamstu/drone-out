@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FeatureCollection } from "geojson";
+import { DEFAULT_CITY_SLUG, type CitySlug } from "../lib/cities";
 import { URLS } from "../lib/constants";
 import type { SpotFeature, SpotFeatureCollection } from "../types/spot";
 
@@ -47,10 +48,11 @@ async function fetchJson<T>(url: string, signal: AbortSignal): Promise<T> {
 
 async function detectLocalTilesBase(
   base: string,
+  citySlug: CitySlug,
   signal: AbortSignal,
 ): Promise<string | null> {
-  // Local PMTiles extracts are gitignored and dev-only; skip HEAD probe in prod to avoid 404 console noise
-  if (!import.meta.env.DEV) return null;
+  // Local PMTiles extract only covers the default dev city; stream other cities & prod from S3
+  if (!import.meta.env.DEV || citySlug !== DEFAULT_CITY_SLUG) return null;
   const localBase = `${window.location.origin}${base}data/tiles`;
   try {
     const response = await fetch(`${localBase}/base.pmtiles`, {
@@ -65,19 +67,20 @@ async function detectLocalTilesBase(
   }
 }
 
-export function useSpots(): SpotsState {
+export function useSpots(citySlug: CitySlug = DEFAULT_CITY_SLUG): SpotsState {
   const [state, setState] = useState<SpotsState>(INITIAL_STATE);
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
     const base = import.meta.env.BASE_URL;
+    const cityBase = `${base}data/${citySlug}`;
 
     Promise.all([
-      fetchJson<SpotFeatureCollection>(`${base}data/spots.geojson`, signal),
-      fetchJson<FeatureCollection>(`${base}data/overlays.geojson`, signal),
-      fetchJson<DataMeta>(`${base}data/meta.json`, signal),
-      detectLocalTilesBase(base, signal),
+      fetchJson<SpotFeatureCollection>(`${cityBase}/spots.geojson`, signal),
+      fetchJson<FeatureCollection>(`${cityBase}/overlays.geojson`, signal),
+      fetchJson<DataMeta>(`${cityBase}/meta.json`, signal),
+      detectLocalTilesBase(base, citySlug, signal),
     ])
       .then(([spotsCollection, overlays, meta, localTilesBase]) => {
         if (signal.aborted) return;
@@ -106,7 +109,7 @@ export function useSpots(): SpotsState {
       });
 
     return (): void => controller.abort();
-  }, []);
+  }, [citySlug]);
 
   return state;
 }

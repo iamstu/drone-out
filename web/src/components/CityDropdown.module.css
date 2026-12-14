@@ -1,0 +1,92 @@
+.wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.08rem 0.3rem 0.08rem 0;
+  margin-left: -0.05rem;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--color-ink-subtle);
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.trigger:hover {
+  color: var(--color-ink);
+  background: var(--color-surface-muted);
+  padding-left: 0.25rem;
+}
+
+.chevron {
+  font-size: 0.7rem;
+  opacity: 0.8;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  min-width: 195px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  padding: 0.3rem;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.44rem 0.6rem;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-ink-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.option:hover {
+  background: var(--color-surface-muted);
+}
+
+.optionActive {
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+.optionActive:hover {
+  background: var(--color-ink-strong);
+}
+
+.divider {
+  height: 1px;
+  background: var(--color-border);
+  margin: 0.25rem 0.35rem;
+}
+
+.comingSoon {
+  padding: 0.32rem 0.6rem;
+  font-size: 0.74rem;
+  font-style: italic;
+  color: var(--color-ink-subtle);
+  user-select: none;
+}

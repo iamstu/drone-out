@@ -16,11 +16,12 @@ describe("useUrlState", () => {
     window.history.replaceState(
       null,
       "",
-      "/#spot=foco-123&class=standard&now=1&filter=great",
+      "/#city=sf&spot=sf-123&class=standard&now=1&filter=great",
     );
 
     const { result } = renderHook(() => useUrlState());
-    expect(result.current.selectedId).toBe("foco-123");
+    expect(result.current.city).toBe("sf");
+    expect(result.current.selectedId).toBe("sf-123");
     expect(result.current.droneClass).toBe("standard");
     expect(result.current.flyableNow).toBe(true);
     expect(result.current.filter).toBe("great");
@@ -61,6 +62,14 @@ describe("useUrlState", () => {
       result.current.setFilter("club");
     });
     expect(replaceSpy.mock.calls.length).toBe(callsBeforeNoop);
+
+    // Switching cities clears any previously selected spot ID
+    act(() => {
+      result.current.setCity("sf");
+    });
+    expect(result.current.city).toBe("sf");
+    expect(result.current.selectedId).toBeNull();
+    expect(window.location.hash).toBe("#city=sf&class=standard&now=1&filter=club");
   });
 
   it("syncs state when the browser fires hashchange and cleans up listener on unmount", () => {

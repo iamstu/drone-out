@@ -20,6 +20,8 @@ from shapely import wkb
 from shapely.geometry import mapping
 
 from droneout.config import (
+    ACTIVE_CITY,
+    CITIES,
     CITY_NAME,
     EXPORT_CRS,
     LOG_FORMAT,
@@ -212,9 +214,28 @@ def _build_spot_feature(
     )
 
 
+def _write_cities_manifest() -> None:
+    manifest = {
+        "cities": [
+            {
+                "slug": city.slug,
+                "name": city.name,
+                "state": city.state,
+                "displayName": city.display_name,
+                "center": list(city.center),
+                "defaultZoom": city.default_zoom,
+            }
+            for city in CITIES.values()
+        ]
+    }
+    (WEB_DATA_DIR.parent / "cities.json").write_text(json.dumps(manifest, indent=2) + "\n")
+
+
 def _build_meta(total_spots: int, tier_counts: Counter[str]) -> dict[str, Any]:
     return {
         "city": CITY_NAME,
+        "citySlug": ACTIVE_CITY.slug,
+        "displayName": ACTIVE_CITY.display_name,
         "overtureRelease": OVERTURE_RELEASE,
         "faaFetchedAtUtc": _read_json_field(RAW_DIR / "faa" / "meta.json", "fetched_at_utc"),
         "demSource": "USGS 3DEP 1/3 arc-second",
@@ -286,6 +307,7 @@ def export_all() -> dict[str, Any]:
         (WEB_DATA_DIR / "meta.json").write_text(
             json.dumps(_build_meta(len(spot_features), tier_counts), indent=2) + "\n"
         )
+        _write_cities_manifest()
 
         summary = {
             "total_spots": len(spot_features),

@@ -12,6 +12,7 @@ from shapely.geometry import GeometryCollection, MultiPolygon, Point, Polygon
 from shapely.geometry.base import BaseGeometry
 
 from droneout.config import (
+    CITY_ID_PREFIX,
     MAX_SPOTS_PER_POLYGON,
     MIN_CLEAR_RADIUS_M,
     MULTI_SPOT_AREA_THRESHOLD_M2,
@@ -132,13 +133,14 @@ def make_spot_id(
     source_ids: list[str],
     launch_index: int,
     launch_point: Point | None = None,
+    id_prefix: str = CITY_ID_PREFIX,
 ) -> str:
     """Create a stable, deterministic, unique spot ID."""
     parts = [",".join(sorted(set(source_ids))), str(launch_index)]
     if launch_point is not None:
         parts.append(f"{round(launch_point.x)},{round(launch_point.y)}")
     digest = hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()[:10]
-    return f"foco-{digest}"
+    return f"{id_prefix}-{digest}"
 
 
 def _power_buffer_m(subtype: object, power_class: object) -> float:

@@ -1,5 +1,7 @@
 .PHONY: help setup fetch data basemap schema dev build test coverage lint format zip
 
+CITY ?= foco
+
 help:
 	@echo "Targets:"
 	@echo "  make setup    Install Python (uv) and web (npm) dependencies"
@@ -20,18 +22,18 @@ setup:
 	cd web && npm install
 
 fetch:
-	cd pipeline && uv run python -m droneout.fetch_overture
-	cd pipeline && uv run python -m droneout.fetch_faa
-	cd pipeline && uv run python -m droneout.fetch_dem
+	cd pipeline && DRONEOUT_CITY=$(CITY) uv run python -m droneout.fetch_overture
+	cd pipeline && DRONEOUT_CITY=$(CITY) uv run python -m droneout.fetch_faa
+	cd pipeline && DRONEOUT_CITY=$(CITY) uv run python -m droneout.fetch_dem
 
 data: fetch
-	cd pipeline && uv run python -m droneout.candidates
-	cd pipeline && uv run python -m droneout.features
-	cd pipeline && uv run python -m droneout.nws_grid
-	cd pipeline && uv run python -m droneout.export
+	cd pipeline && DRONEOUT_CITY=$(CITY) uv run python -m droneout.candidates
+	cd pipeline && DRONEOUT_CITY=$(CITY) uv run python -m droneout.features
+	cd pipeline && DRONEOUT_CITY=$(CITY) uv run python -m droneout.nws_grid
+	cd pipeline && DRONEOUT_CITY=$(CITY) uv run python -m droneout.export
 
 basemap:
-	cd pipeline && uv run python -m droneout.fetch_basemap
+	cd pipeline && DRONEOUT_CITY=$(CITY) uv run python -m droneout.fetch_basemap
 
 schema:
 	cd pipeline && uv run python -m droneout.schema > ../web/src/types/spot.schema.json
@@ -63,4 +65,5 @@ format:
 
 zip:
 	git archive --format=zip --prefix=drone-out/ HEAD -o ../drone-out-submission.zip
-	@ls -lh ../drone-out-submission.zip
+	cp ../drone-out-submission.zip ../drone-out-submission.pdf
+	@ls -lh ../drone-out-submission.zip ../drone-out-submission.pdf

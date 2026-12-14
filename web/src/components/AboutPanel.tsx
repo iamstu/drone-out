@@ -1,10 +1,12 @@
 import { useEffect, useRef, type ReactElement } from "react";
 import type { DataMeta } from "../hooks/useSpots";
+import type { CityConfig } from "../lib/cities";
 import { ATTRIBUTION, URLS } from "../lib/constants";
 import { DRONE_CLASS_META } from "../lib/flyability";
 import styles from "./AboutPanel.module.css";
 
 interface AboutPanelProps {
+  city: CityConfig;
   meta: DataMeta | null;
   onClose: () => void;
 }
@@ -31,7 +33,11 @@ function formatDate(iso: string | null | undefined): string {
   });
 }
 
-export function AboutPanel({ meta, onClose }: AboutPanelProps): ReactElement {
+export function AboutPanel({
+  city,
+  meta,
+  onClose,
+}: AboutPanelProps): ReactElement {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
   useEffect(() => {
@@ -67,10 +73,10 @@ export function AboutPanel({ meta, onClose }: AboutPanelProps): ReactElement {
 
         <div className={styles.body}>
           <p className={styles.lead}>
-            <strong>Drone Out</strong> helps recreational drone pilots in Fort
-            Collins find open, flat launch spots clear of obstacles and known
-            restrictions - and explains <em>why</em> each spot scored the way it
-            did.
+            <strong>Drone Out</strong> helps recreational drone pilots in{" "}
+            {city.displayName} find open, flat launch spots clear of obstacles
+            and known restrictions - and explains <em>why</em> each spot scored
+            the way it did.
           </p>
 
           <section className={styles.section}>
@@ -101,11 +107,12 @@ export function AboutPanel({ meta, onClose }: AboutPanelProps): ReactElement {
             )}
             <p className={styles.note}>
               <strong>Hard no-fly disqualifiers</strong> (shown greyed out with
-              their reason): 0 ft FAA ceilings, federal no-drone zones, Fort
-              Collins Natural Areas (Muni Code Sec. 23-193), Colorado State
-              Parks, cemeteries, memorials, monuments, museums, religious
-              centers, government/emergency/utility facilities, or launch slope
-              &gt; 10&deg;.
+              their reason): 0 ft FAA ceilings, federal no-drone zones, National
+              Park Service lands (Presidio / GGNRA), Fort Collins Natural Areas
+              (Muni Code Sec. 23-193), State Parks, cemeteries, memorials,
+              monuments, museums, religious centers,
+              government/emergency/utility facilities, or launch slope &gt;
+              10&deg;.
             </p>
           </section>
 

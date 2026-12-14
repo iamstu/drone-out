@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { TierFilter } from "../components/TopBar";
+import type { CitySlug } from "../lib/cities";
 import type { DroneClass } from "../lib/flyability";
 import {
   parseHashState,
@@ -15,6 +16,8 @@ function replaceUrlHash(state: AppUrlState): void {
 }
 
 interface UrlStateControls {
+  city: CitySlug;
+  setCity: (city: CitySlug) => void;
   selectedId: string | null;
   setSelectedId: (spotId: string | null) => void;
   filter: TierFilter;
@@ -46,6 +49,8 @@ export function useUrlState(): UrlStateControls {
   }, []);
 
   return {
+    city: urlState.city,
+    setCity: (city: CitySlug): void => updateUrlState({ city, spotId: null }),
     selectedId: urlState.spotId,
     setSelectedId: (spotId: string | null): void => updateUrlState({ spotId }),
     filter: urlState.filter,

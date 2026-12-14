@@ -100,6 +100,20 @@ def test_subscore_boundaries_clamped() -> None:
         ({"protected_name": "Lory State Park", "protected_class": "state_park"}, "State Parks"),
         (
             {
+                "protected_name": "Golden Gate National Recreation Area",
+                "protected_class": "national_park",
+            },
+            "National Park Service",
+        ),
+        (
+            {
+                "protected_name": "Candlestick Point State Recreation Area",
+                "protected_class": "protected",
+            },
+            "State Parks",
+        ),
+        (
+            {
                 "hard_no_sites": [
                     HardNoSite(name="Grandview Cemetery", category="cemetery", distance_m=0.0)
                 ]

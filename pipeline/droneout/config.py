@@ -3,15 +3,82 @@
 All tunable buffers, weights, thresholds, and pinned data versions live here.
 """
 
+import os
+from dataclasses import dataclass
 from pathlib import Path
 
-# Paths
+
+@dataclass(frozen=True)
+class CityConfig:
+    """City-specific geospatial configuration for the offline pipeline."""
+
+    slug: str
+    name: str
+    state: str
+    display_name: str
+    id_prefix: str
+    bbox_wgs84: tuple[float, float, float, float]  # (xmin, ymin, xmax, ymax)
+    working_area_buffer_m: float
+    metric_crs: str
+    center: tuple[float, float]  # (lon, lat)
+    default_zoom: float
+    fallback_elev_m: float
+    natural_area_ban_note: str | None = None
+
+
+CITIES: dict[str, CityConfig] = {
+    "foco": CityConfig(
+        slug="foco",
+        name="Fort Collins",
+        state="CO",
+        display_name="Fort Collins, CO",
+        id_prefix="foco",
+        bbox_wgs84=(-105.16, 40.47, -104.98, 40.65),
+        working_area_buffer_m=1500.0,
+        metric_crs="EPSG:32613",  # UTM Zone 13N
+        center=(-105.075, 40.565),
+        default_zoom=11.6,
+        fallback_elev_m=1525.0,
+        natural_area_ban_note="Fort Collins bans drones in Natural Areas (Muni Code Sec. 23-193).",
+    ),
+    "sf": CityConfig(
+        slug="sf",
+        name="San Francisco",
+        state="CA",
+        display_name="San Francisco, CA",
+        id_prefix="sf",
+        # Peninsula + Treasure Island bbox; excludes offshore Farallon Islands
+        bbox_wgs84=(-122.52, 37.705, -122.355, 37.835),
+        working_area_buffer_m=500.0,
+        metric_crs="EPSG:32610",  # UTM Zone 10N
+        center=(-122.435, 37.765),
+        default_zoom=12.0,
+        fallback_elev_m=30.0,
+    ),
+}
+
+DEFAULT_CITY_SLUG = "foco"
+ACTIVE_CITY_SLUG = os.environ.get("DRONEOUT_CITY", DEFAULT_CITY_SLUG)
+if ACTIVE_CITY_SLUG not in CITIES:
+    raise ValueError(f"Unknown DRONEOUT_CITY={ACTIVE_CITY_SLUG!r}; choose from {sorted(CITIES)}")
+ACTIVE_CITY = CITIES[ACTIVE_CITY_SLUG]
+
+# Paths (default city reuses top-level data/raw & data/work; additional cities isolate by slug)
 PIPELINE_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = PIPELINE_DIR.parent
 DATA_DIR = PIPELINE_DIR / "data"
-RAW_DIR = DATA_DIR / "raw"
-WORK_DIR = DATA_DIR / "work"
-WEB_DATA_DIR = REPO_ROOT / "web" / "public" / "data"
+RAW_DIR = (
+    DATA_DIR / "raw"
+    if ACTIVE_CITY.slug == DEFAULT_CITY_SLUG
+    else DATA_DIR / "raw" / ACTIVE_CITY.slug
+)
+WORK_DIR = (
+    DATA_DIR / "work"
+    if ACTIVE_CITY.slug == DEFAULT_CITY_SLUG
+    else DATA_DIR / "work" / ACTIVE_CITY.slug
+)
+WEB_DATA_ROOT = REPO_ROOT / "web" / "public" / "data"
+WEB_DATA_DIR = WEB_DATA_ROOT / ACTIVE_CITY.slug
 DUCKDB_PATH = WORK_DIR / "droneout.ddb"
 OVERRIDES_PATH = PIPELINE_DIR / "overrides.json"
 
@@ -25,11 +92,13 @@ OVERTURE_PMTILES_PREFIX = (
 # Logging
 LOG_FORMAT = "%(levelname)s %(name)s: %(message)s"
 
-# Target city: Fort Collins, CO
-CITY_NAME = "Fort Collins"
-CITY_BBOX_WGS84 = (-105.16, 40.47, -104.98, 40.65)  # (xmin, ymin, xmax, ymax)
-WORKING_AREA_BUFFER_M = 1500.0
-METRIC_CRS = "EPSG:32613"  # UTM Zone 13N
+# Active city aliases
+CITY_NAME = ACTIVE_CITY.name
+CITY_BBOX_WGS84 = ACTIVE_CITY.bbox_wgs84
+CITY_ID_PREFIX = ACTIVE_CITY.id_prefix
+CITY_FALLBACK_ELEV_M = ACTIVE_CITY.fallback_elev_m
+WORKING_AREA_BUFFER_M = ACTIVE_CITY.working_area_buffer_m
+METRIC_CRS = ACTIVE_CITY.metric_crs
 EXPORT_CRS = "EPSG:4326"
 NM_TO_METERS = 1852.0
 FEET_TO_METERS = 0.3048

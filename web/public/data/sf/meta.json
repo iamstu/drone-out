@@ -1,14 +1,15 @@
 {
-  "city": "Fort Collins",
+  "city": "San Francisco",
+  "citySlug": "sf",
+  "displayName": "San Francisco, CA",
   "overtureRelease": "2026-11-18.0",
-  "faaFetchedAtUtc": "2026-12-11T02:13:19.826143+00:00",
+  "faaFetchedAtUtc": "2026-12-14T17:39:23.299097+00:00",
   "demSource": "USGS 3DEP 1/3 arc-second",
   "demTiles": [
-    "n41w106",
-    "n41w105"
+    "n38w123"
   ],
-  "generatedAtUtc": "2026-12-13T19:14:59.186971+00:00",
-  "gitSha": "d72e359",
+  "generatedAtUtc": "2026-12-14T17:41:45.182789+00:00",
+  "gitSha": "f2558a6",
   "scoreWeights": {
     "open": 30,
     "trees": 15,
@@ -23,10 +24,11 @@
     "great": 75,
     "ok": 50
   },
-  "totalSpots": 172,
+  "totalSpots": 159,
   "countsByTier": {
-    "great": 61,
-    "ok": 60,
-    "nofly": 51
+    "great": 28,
+    "ok": 55,
+    "poor": 4,
+    "nofly": 72
   }
 }
