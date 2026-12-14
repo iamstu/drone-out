@@ -357,7 +357,7 @@ Each milestone ends in a working state and a commit.
 | M5 | **Wind** | NWS fetch with caching; WindStrip; drone-class toggle; "Flyable now" filter; failure state | 3 h | Done |
 | M6 | **Polish** | Mobile bottom sheet; onboarding; About panel with weights and attribution; layer toggles; URL state; accessibility pass; Lighthouse | 4 h | Done |
 | M7 | **Validate and tune** | 20-spot check done; weights/buffers tuned; `docs/validation.md` written | 2 h | Done |
-| M8 | **Ship** | Deployed; range requests confirmed on host; README; repo zip; submission form | 2 h | In Progress (ready to deploy) |
+| M8 | **Ship** | Deployed; range requests confirmed on host; README; repo zip; submission form | 2 h | Done |
 | | | **Total (rough)** | **≈ 27 h** | |
 
 **Stretch, in priority order (only after M8 quality is solid):**

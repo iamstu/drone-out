@@ -171,11 +171,41 @@
 }
 
 @media (max-width: 767px) {
+  .bar {
+    gap: 0.45rem;
+    padding: 0.5rem 0.7rem;
+  }
+
   .controls {
     justify-content: flex-start;
+    gap: 0.35rem;
   }
 
   .search {
     width: 100%;
+    padding: 0.34rem 0.65rem;
+  }
+
+  .pills {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pill {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .flyNowBtn,
+  .utilBtn {
+    padding: 0.3rem 0.52rem;
+    font-size: 0.75rem;
   }
 }

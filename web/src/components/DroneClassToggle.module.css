@@ -36,3 +36,14 @@
   font-weight: 500;
   opacity: 0.75;
 }
+
+@media (max-width: 520px) {
+  .btn {
+    padding: 0.24rem 0.48rem;
+    font-size: 0.75rem;
+  }
+
+  .sub {
+    display: none;
+  }
+}
