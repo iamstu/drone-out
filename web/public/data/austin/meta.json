@@ -1,0 +1,34 @@
+{
+  "city": "Austin",
+  "citySlug": "austin",
+  "displayName": "Austin, TX",
+  "overtureRelease": "2026-11-18.0",
+  "faaFetchedAtUtc": "2026-12-14T18:07:22.210400+00:00",
+  "demSource": "USGS 3DEP 1/3 arc-second",
+  "demTiles": [
+    "n31w098"
+  ],
+  "generatedAtUtc": "2026-12-14T18:09:30.253697+00:00",
+  "gitSha": "b11e2b7",
+  "scoreWeights": {
+    "open": 30,
+    "trees": 15,
+    "power": 15,
+    "buildings": 10,
+    "people": 10,
+    "airspace": 10,
+    "slope": 5,
+    "surface": 5
+  },
+  "tierCutoffs": {
+    "great": 75,
+    "ok": 50
+  },
+  "totalSpots": 253,
+  "countsByTier": {
+    "great": 83,
+    "ok": 114,
+    "poor": 2,
+    "nofly": 54
+  }
+}

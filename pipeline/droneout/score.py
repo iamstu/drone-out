@@ -181,6 +181,13 @@ def _is_banned_protected(name: str | None, protected_class: str | None) -> str |
         return None
     label = name or "Protected Area"
     lower_name, lower_class = label.lower(), (protected_class or "").lower()
+    # Check state parks first: Overture tags some (e.g. McKinney Falls) as national_park
+    if (
+        lower_class == "state_park"
+        or "state park" in lower_name
+        or "state recreation area" in lower_name
+    ):
+        return f"Inside {label}. State Parks prohibit drones outside designated model fields."
     if (
         lower_class == "national_park"
         or "national recreation area" in lower_name
@@ -188,12 +195,6 @@ def _is_banned_protected(name: str | None, protected_class: str | None) -> str |
         or "presidio" in lower_name
     ):
         return f"Inside {label}. National Park Service lands prohibit recreational drones."
-    if (
-        lower_class == "state_park"
-        or "state park" in lower_name
-        or "state recreation area" in lower_name
-    ):
-        return f"Inside {label}. State Parks prohibit drones outside designated model fields."
     if "natural area" in lower_name:
         note = (
             ACTIVE_CITY.natural_area_ban_note

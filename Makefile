@@ -5,7 +5,7 @@ CITY ?= foco
 help:
 	@echo "Targets:"
 	@echo "  make setup    Install Python (uv) and web (npm) dependencies"
-	@echo "  make fetch    Download Overture, FAA, and USGS DEM inputs (CITY=foco|sf)"
+	@echo "  make fetch    Download Overture, FAA, and USGS DEM inputs (CITY=foco|sf|austin)"
 	@echo "  make data     Run full offline data pipeline -> web/public/data/<CITY>/"
 	@echo "  make basemap  Extract local Fort Collins PMTiles for offline dev"
 	@echo "  make schema   Export JSON Schema from Pydantic -> web/src/types/spot.ts"

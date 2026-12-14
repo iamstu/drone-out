@@ -114,6 +114,13 @@ def test_subscore_boundaries_clamped() -> None:
         ),
         (
             {
+                "protected_name": "McKinney Falls State Park",
+                "protected_class": "national_park",
+            },
+            "State Parks",
+        ),
+        (
+            {
                 "hard_no_sites": [
                     HardNoSite(name="Grandview Cemetery", category="cemetery", distance_m=0.0)
                 ]

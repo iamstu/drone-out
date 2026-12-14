@@ -55,6 +55,20 @@ CITIES: dict[str, CityConfig] = {
         default_zoom=12.0,
         fallback_elev_m=30.0,
     ),
+    "austin": CityConfig(
+        slug="austin",
+        name="Austin",
+        state="TX",
+        display_name="Austin, TX",
+        id_prefix="austin",
+        # Central Austin bbox: downtown, Zilker, UT/DKR, KAUS, McKinney Falls, and Mueller
+        bbox_wgs84=(-97.80, 30.18, -97.65, 30.36),
+        working_area_buffer_m=500.0,
+        metric_crs="EPSG:32614",  # UTM Zone 14N
+        center=(-97.743, 30.275),
+        default_zoom=11.8,
+        fallback_elev_m=150.0,
+    ),
 }
 
 DEFAULT_CITY_SLUG = "foco"

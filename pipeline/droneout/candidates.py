@@ -27,7 +27,7 @@ from droneout.candidates_geom import (
     subtract_obstacles,
 )
 from droneout.config import EXPORT_CRS, LOG_FORMAT, METRIC_CRS, MIN_CLEAR_RADIUS_M, WORK_DIR
-from droneout.db import clean_str, connect, read_gdf_metric
+from droneout.db import clean_str, connect, read_gdf_metric, table_exists
 
 log = logging.getLogger(__name__)
 
@@ -262,11 +262,17 @@ def build_candidates() -> dict[str, int | float]:
     """Run candidate dissolve, obstacle subtraction, and launch-circle discovery."""
     with connect(load_httpfs=False) as connection:
         log.info("Loading M1 tables from DuckDB into %s...", METRIC_CRS)
-        candidates_gdf = read_gdf_metric(
-            connection,
-            "SELECT id, name, subtype, class AS cls, surface, ST_AsWKB(geometry) AS geometry "
-            "FROM candidates_raw",
+        # Clip candidates to working_area so edge-crossing parks stay within obstacle/DEM bounds
+        candidate_query = (
+            "SELECT c.id, c.name, c.subtype, c.class AS cls, c.surface, "
+            "ST_AsWKB(ST_Intersection(c.geometry, wa.geometry)) AS geometry "
+            "FROM candidates_raw c, working_area wa "
+            "WHERE ST_Intersects(c.geometry, wa.geometry)"
+            if table_exists(connection, "working_area")
+            else "SELECT id, name, subtype, class AS cls, surface, ST_AsWKB(geometry) AS geometry "
+            "FROM candidates_raw"
         )
+        candidates_gdf = read_gdf_metric(connection, candidate_query)
         avoid_areas_gdf = read_gdf_metric(
             connection,
             "SELECT id, name, subtype, class AS cls, ST_AsWKB(geometry) AS geometry "

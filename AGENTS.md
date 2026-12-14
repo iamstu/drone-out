@@ -3,7 +3,7 @@
 Read `PLAN.md` for full architecture, scoring math, and milestone scope.
 
 ## Project Overview
-**Drone Out** is a static web app for recreational drone pilots (**Fort Collins, CO** & **San Francisco, CA**, extensible via `config.py` / `cities.ts`). An offline Python pipeline (`pipeline/`) pulls **Overture Maps (`2026-11-18.0`)**, FAA airspace/facility maps, and USGS 3DEP 10 m elevation data to compute launch spots, clear radii, scores, and plain-language explanations. A static React + TypeScript + MapLibre app (`web/`) displays them and fetches live wind directly from the NOAA/NWS API (`api.weather.gov`).
+**Drone Out** is a static web app for recreational drone pilots (**Fort Collins, CO**, **San Francisco, CA**, and **Austin, TX**, extensible via `config.py` / `cities.ts`). An offline Python pipeline (`pipeline/`) pulls **Overture Maps (`2026-11-18.0`)**, FAA airspace/facility maps, and USGS 3DEP 10 m elevation data to compute launch spots, clear radii, scores, and plain-language explanations. A static React + TypeScript + MapLibre app (`web/`) displays them and fetches live wind directly from the NOAA/NWS API (`api.weather.gov`).
 
 There is **no backend and no database**.
 
@@ -12,14 +12,14 @@ There is **no backend and no database**.
 - `pipeline/droneout/` — Offline data prep (`uv`-managed Python 3.12+, DuckDB, Shapely ≥ 2.1, GeoPandas, Rasterio, Pydantic v2).
 - `pipeline/tests/` — Pytest unit and synthetic geometry tests.
 - `web/src/` — Vite + React + TypeScript (strict) + MapLibre GL JS + PMTiles.
-- `web/public/data/` — Per-city pipeline outputs (`{foco,sf}/{spots,overlays}.geojson`, `meta.json`) and `cities.json`.
+- `web/public/data/` — Per-city pipeline outputs (`{foco,sf,austin}/{spots,overlays}.geojson`, `meta.json`) and `cities.json`.
 - `docs/validation.md` — Manual 20-spot satellite-imagery validation log.
 - `.agents/skills/` — Domain and workflow skills (`overture-pipeline`, `maplibre-frontend`, `build-and-verify`, `launch-local`, `add-location`). Load the relevant skill before making non-trivial edits or running operational tasks.
 
 ## Non-Negotiable Invariants
 1. **Pinned Overture release:** Always use `OVERTURE_RELEASE = "2026-11-18.0"` from `pipeline/droneout/config.py`.
 2. **Exact spatial intersection, never bbox-only:** Overture contains dateline-spanning polygons (e.g., Papahānaumokuākea) and giant BLM polygons that match every bbox query. Always apply `ST_Intersects` against the buffered city working area polygon (clipped to `CITY_BBOX_WGS84`) after bbox pre-filtering.
-3. **Metric CRS for all geometry math:** Project to each city's metric UTM CRS (`ACTIVE_CITY.metric_crs`, e.g., `EPSG:32613` for Fort Collins, `EPSG:32610` for San Francisco) for buffers, areas, distances, and `maximum_inscribed_circle`. Reproject to `EPSG:4326` only on export.
+3. **Metric CRS for all geometry math:** Project to each city's metric UTM CRS (`ACTIVE_CITY.metric_crs`, e.g., `EPSG:32613` for Fort Collins, `EPSG:32610` for San Francisco, `EPSG:32614` for Austin) for buffers, areas, distances, and `maximum_inscribed_circle`. Reproject to `EPSG:4326` only on export.
 4. **Honest safety & data wording:**
    - Never claim a flight is "legal." Report suitability and known restrictions only; always include a "check local rules" / B4UFLY note.
    - Missing data ≠ clear. Flag estimated building heights (`bldgHEstimated`) and under-mapped tree zones.
@@ -72,6 +72,6 @@ There is **no backend and no database**.
 - `make lint` — Run `ruff check`, `eslint`, and `tsc --noEmit`.
 - `make format` — Format Python and TypeScript.
 - `make dev` — Start Vite dev server.
-- `make data [CITY=foco|sf]` — Run full offline pipeline for a city.
+- `make data [CITY=foco|sf|austin]` — Run full offline pipeline for a city.
 - `make schema` — Regenerate TS types from Pydantic schema.
 - `make zip` — Create clean submission `.zip` and Ashby-ready `.pdf` from `git HEAD`.

@@ -20,7 +20,7 @@ Use this skill when modifying or adding modules in `pipeline/droneout/` or tests
 - When joining DuckDB `ST_Read` GeoJSON layers (CRS `EPSG:4326`) with Overture geometries (`OGC:CRS84`), align CRS explicitly with `ST_SetCRS(geom, 'OGC:CRS84')`.
 
 ## Geometry & Scoring Rules
-- Project all geometries to the active city's metric UTM CRS (`METRIC_CRS` from `ACTIVE_CITY.metric_crs`, e.g., `EPSG:32613` for Fort Collins, `EPSG:32610` for San Francisco) before buffering, differencing, area calculation, or `shapely.maximum_inscribed_circle`.
+- Project all geometries to the active city's metric UTM CRS (`METRIC_CRS` from `ACTIVE_CITY.metric_crs`, e.g., `EPSG:32613` for Fort Collins, `EPSG:32610` for San Francisco, `EPSG:32614` for Austin) before buffering, differencing, area calculation, or `shapely.maximum_inscribed_circle`. Clip `candidates_raw` to `working_area` via `ST_Intersection` so edge-crossing parks never produce launch points outside the fetched obstacle/DEM extent.
 - Reproject back to `EPSG:4326` only at export time (`export.py`).
 - Keep `score.py` and `reasons.py` pure (no I/O, no spatial library calls) so they are fast and easy to unit-test with frozen Pydantic `BaseModel`s / dataclasses (`SpotFeatures`, `HardNoSite`, `ScoreResult`).
 - Missing building heights (e.g., ~42% in Fort Collins) must be estimated using `num_floors * 3.2` or footprint area buckets and flagged with `bldg_h_estimated = True`.

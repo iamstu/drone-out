@@ -338,3 +338,26 @@ def test_candidates_features_and_export_end_to_end(
         lambda *_args, **_kwargs: (_ for _ in ()).throw(OSError("no git")),
     )
     assert export._git_sha() == "unknown"
+
+
+def test_build_candidates_clips_edge_parks_to_working_area(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db_path = tmp_path / "clip.ddb"
+    preview_path = tmp_path / "preview.geojson"
+    _seed_synthetic_duckdb(db_path)
+    with db.connect(db_path=db_path, load_httpfs=False) as connection:
+        connection.execute("CREATE TABLE working_area (geometry GEOMETRY)")
+        # Include only City Park [0..160] and exclude eastern parks [300..680]
+        connection.execute(
+            "INSERT INTO working_area VALUES (ST_GeomFromWKB(?))",
+            [_utm_box(-50, -50, 200, 200)],
+        )
+
+    def patched_connect(**_kwargs: Any) -> duckdb.DuckDBPyConnection:
+        return db.connect(db_path=db_path, load_httpfs=False)
+
+    monkeypatch.setattr(candidates, "connect", patched_connect)
+    monkeypatch.setattr(candidates, "PREVIEW_GEOJSON_PATH", preview_path)
+    summary = candidates.build_candidates()
+    assert summary["launch_spots"] == 1
