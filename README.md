@@ -25,13 +25,13 @@ Overture Maps is uniquely well-suited for that second question because it unifie
 ```
 pipeline/ (Python, offline)
   Overture GeoParquet (DuckDB S3) ──┐
-  FAA ArcGIS (LAANC, stadiums, RC) ─┼─► Metric-CRS spatial subtraction (EPSG:32613)
+  FAA ArcGIS (LAANC, stadiums, RC) ─┼─► Metric-CRS spatial subtraction (per-city UTM)
   USGS 3DEP 10 m DEM (HTTP range) ──┤   + maximum_inscribed_circle launch discovery
   NWS /points grid lookup (cached) ─┘   + pure scoring & plain-language reasons
                                               │
                                               ▼
-                                 web/public/data/ (~330 KB static)
-                                 spots.geojson · overlays.geojson · meta.json
+                       web/public/data/{foco,sf}/ (~350–375 KB/city)
+                       spots.geojson · overlays.geojson · meta.json · cities.json
                                               │
                                               ▼
 web/ (Static React + TypeScript + MapLibre GL JS)
@@ -49,7 +49,7 @@ web/ (Static React + TypeScript + MapLibre GL JS)
 | Roads, rail, trails, water | **Overture** `transportation` & `base/water` | 3–30 m exclusion buffers + fallback area naming |
 | Sensitive & nearby POIs | **Overture** `places` | 50–100 m hard-no buffers (cemeteries, memorials, churches, museums, gov/emergency/prisons/zoos), privacy penalties, and up to 3 nearest open cafés/restaurants/breweries/hobby shops (`<=600 m`, `confidence >= 0.85`) |
 | Vector basemap + toggleable Obstacles layer | **Overture** PMTiles | Daylight basemap + height-colored buildings, power lines, trees |
-| Airspace ceilings, stadium TFR, RC club fields | FAA UAS Data Delivery System | `0–400 ft` LAANC grids, Canvas Stadium 3/3.5 NM warning, club fields |
+| Airspace ceilings, stadium TFR, RC club fields | FAA UAS Data Delivery System | `0–400 ft` LAANC grids, stadium 3/3.5 NM warnings (Canvas Stadium, Oracle Park), club fields |
 | Terrain slope & elevation | USGS 3DEP 1/3 arc-second (~10 m) | `>10°` launch-slope hard-no & flatness subscore |
 | Live 12-hour wind, gusts, temp & rain | NOAA / NWS (`api.weather.gov`) | Client-side flyability for Mini (`<15/20 mph`) & Standard (`<18/24 mph`), 6-hour strip, and **Best daylight window (12h)** |
 | Ground-truth pilot overrides | `pipeline/overrides.json` | Zero-backend `"Report an issue"` flow in `SpotSheet` that generates an override snippet to flip a spot to `nofly` or attach a verified note on the next build |
@@ -57,7 +57,7 @@ web/ (Static React + TypeScript + MapLibre GL JS)
 ### Scoring Model (0–100, Transparent in UI)
 Every weight lives in [pipeline/droneout/config.py](pipeline/droneout/config.py) and is displayed in the app's **About** modal:
 - **Open clear radius (30%)** · **Trees `<50 m` (15%)** · **Power lines/towers (15%)** · **Building height `<100 m` (10%)** · **Privacy/sensitive neighbors (10%)** · **FAA airspace ceiling (10%)** · **Slope (5%)** · **Ground surface (5%)**.
-- **Hard-no disqualifiers** are never hidden — they remain greyed-out and clickable with the exact reason (0 ft FAA ceiling, federal restrictions, Fort Collins Natural Areas / Open Spaces / State Parks, respectful/sensitive sites, government/emergency/critical-utility facilities, or launch slope `>10°`).
+- **Hard-no disqualifiers** are never hidden — they remain greyed-out and clickable with the exact reason (0 ft FAA ceiling, federal restrictions, National Park Service lands such as GGNRA / Presidio / Maritime NHP, Fort Collins Natural Areas / Open Spaces, State Parks, respectful/sensitive sites, government/emergency/critical-utility facilities, or launch slope `>10°`).
 
 ---
 
@@ -65,9 +65,9 @@ Every weight lives in [pipeline/droneout/config.py](pipeline/droneout/config.py)
 
 | Decision | Trade-off / Why |
 |---|---|
-| **Static pre-computed data, no backend** | Everything except live NWS wind runs offline into ~330 KB of static GeoJSON (`spots.geojson` + `overlays.geojson`). Gives zero-cost hosting, fast loads, and high reliability. Monthly Overture updates could run via a scheduled GitHub Action without adding a server. |
-| **Single city (Fort Collins) for v1** | Keeps the bundle small, lets us hand-validate 20 spots against real geography, and lets us reflect real municipal code (§23-193). All city parameters live in `config.py`. |
-| **Overture PMTiles streamed in prod, local extract optional** | Fort Collins PMTiles total ~75 MB, so `web/public/data/tiles/` is gitignored. `useSpots.ts` uses local tiles if `make basemap` was run, and automatically falls back to Overture's public CORS-enabled S3 PMTiles in production deployments. |
+| **Static pre-computed data, no backend** | Everything except live NWS wind runs offline into ~350–375 KB per city of static GeoJSON (`{city}/spots.geojson` + `{city}/overlays.geojson`). Gives zero-cost hosting, fast loads, and high reliability. Monthly Overture updates could run via a scheduled GitHub Action without adding a server. |
+| **Curated multi-city bundles (Fort Collins + San Francisco)** | Keeps each city payload tiny, lets us validate outputs against satellite imagery and real local rules (Fort Collins Muni Code §23-193, SF National Park Service / GGNRA bans), and proves the same parameterized pipeline works across different geographies. All city config lives in `config.py` and `cities.ts`. |
+| **Overture PMTiles streamed in prod, local extract optional** | Fort Collins PMTiles total ~75 MB, so `web/public/data/tiles/` is gitignored. In local dev, `useSpots.ts` uses local tiles for the default city (`foco`) if `make basemap` was run; additional cities (`sf`) and all production builds stream directly from Overture's public CORS-enabled S3 PMTiles with zero 404 probe. |
 | **Cut: Community star/thumbs ratings** | Requires auth, a database, moderation, and suffers from cold-start empty states. A zero-backend `"Report a spot issue"` flow backed by a checked-in `overrides.json` is a better next step. |
 | **Cut: Terrain-wind amplification (TPI)** | Multiplying NWS wind direction by DEM ridge/valley exposure is unvalidated without anemometer ground truth; honest surface-wind gust limits with a 33 ft altitude-shear note are far more trustworthy. |
 | **Cut: 1 m LiDAR DEM** | Much larger download with negligible impact on park-scale launch decisions compared to USGS 1/3 arc-second (~10 m) COG window reads. |
@@ -95,12 +95,13 @@ Every one of these came from inspecting actual outputs rather than assuming clea
 # 1. Install Python pipeline and web dependencies
 make setup
 
-# 2. Start the web app (pre-generated Fort Collins data is already committed in web/public/data/)
+# 2. Start the web app (pre-generated Fort Collins & San Francisco data is committed in web/public/data/)
 make dev
 # -> http://localhost:5173
 
-# 3. Run all tests (47 pytest + 72 vitest) and linters (ruff, eslint, tsc)
+# 3. Run all tests (47 pytest + 72 vitest), branch coverage, and linters (ruff, eslint, tsc)
 make lint test
+make coverage
 
 # 4. Re-run the full offline data pipeline for any configured city (`foco` or `sf`)
 make data CITY=foco
@@ -109,7 +110,7 @@ make data CITY=sf
 # 5. (Optional) Extract local Fort Collins Overture PMTiles for offline dev
 make basemap
 
-# 6. Build a clean submission zip from git HEAD
+# 6. Build clean submission archives from git HEAD (creates .zip + Ashby-ready .pdf copy)
 make zip
 ```
 

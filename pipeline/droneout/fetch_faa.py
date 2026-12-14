@@ -43,7 +43,7 @@ FAA_LAYERS: tuple[FaaLayerSpec, ...] = (
         table_name="faa_stadiums",
         service="Stadiums",
         out_fields="NAME,CITY,STATE,STATUS_CODE",
-        pad_deg=0.08,  # > 3.5 NM so nearby stadiums whose ring overlaps FoCo are caught
+        pad_deg=0.08,  # > 3.5 NM so nearby stadiums whose ring overlaps the city are caught
     ),
     FaaLayerSpec(
         table_name="faa_fixed_sites",

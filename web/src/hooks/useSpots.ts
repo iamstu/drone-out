@@ -4,7 +4,7 @@ import { DEFAULT_CITY_SLUG, type CitySlug } from "../lib/cities";
 import { URLS } from "../lib/constants";
 import type { SpotFeature, SpotFeatureCollection } from "../types/spot";
 
-/** Pipeline build metadata loaded from /data/meta.json; shown in AboutPanel & list header. */
+/** Pipeline build metadata loaded from /data/<city>/meta.json; shown in AboutPanel & list header. */
 export interface DataMeta {
   city: string;
   overtureRelease: string; // Pinned Overture release tag used during offline data prep
@@ -19,12 +19,12 @@ export interface DataMeta {
   countsByTier: Record<string, number>;
 }
 
-/** Static datasets loaded once at app startup from /data/*. */
+/** Static datasets loaded per city from /data/<city>/*. */
 interface SpotsState {
   spots: SpotFeature[]; // Parsed launch spot features from spots.geojson
   overlays: FeatureCollection | null; // FAA grids, protected areas, stadium ring from overlays.geojson
   meta: DataMeta | null;
-  tilesBaseUrl: string | null; // Local /data/tiles if extracted, else public Overture S3 PMTiles
+  tilesBaseUrl: string | null; // Local /data/tiles for default dev city if extracted, else public Overture S3 PMTiles
   loading: boolean;
   error: string | null;
 }

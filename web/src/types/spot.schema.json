@@ -181,7 +181,7 @@
     },
     "SpotProps": {
       "additionalProperties": false,
-      "description": "Pre-computed launch spot properties exported to web/public/data/spots.geojson.",
+      "description": "Pre-computed launch spot properties exported to web/public/data/<city>/spots.geojson.",
       "properties": {
         "id": {
           "description": "Deterministic hash of parent Overture IDs, launch index, and XY.",

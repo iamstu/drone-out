@@ -161,7 +161,7 @@ def estimate_building_height(
 ) -> tuple[float, bool]:
     """Return `(height_m, is_estimated)` using real height, floors, or footprint size.
 
-    ~42% of Fort Collins buildings lack `height` in Overture; estimating from floor count
+    Many Overture buildings (e.g., ~42% in Fort Collins) lack `height`; estimating from floor count
     (3.2 m/story) or footprint area avoids treating unmeasured buildings as 0 m obstacles.
     """
     if height is not None and height > 0:

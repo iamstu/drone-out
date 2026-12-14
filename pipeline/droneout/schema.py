@@ -99,7 +99,7 @@ class NwsGrid(BaseModel):
 
 
 class SpotProps(BaseModel):
-    """Pre-computed launch spot properties exported to web/public/data/spots.geojson."""
+    """Pre-computed launch spot properties exported to web/public/data/<city>/spots.geojson."""
 
     model_config = ConfigDict(extra="forbid")
 

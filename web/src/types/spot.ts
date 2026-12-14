@@ -190,7 +190,7 @@ export interface PointGeometry {
   coordinates: Coordinates;
 }
 /**
- * Pre-computed launch spot properties exported to web/public/data/spots.geojson.
+ * Pre-computed launch spot properties exported to web/public/data/<city>/spots.geojson.
  */
 export interface SpotProps {
   id: Id;

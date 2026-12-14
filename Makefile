@@ -5,9 +5,9 @@ CITY ?= foco
 help:
 	@echo "Targets:"
 	@echo "  make setup    Install Python (uv) and web (npm) dependencies"
-	@echo "  make fetch    Download Overture, FAA, and USGS DEM inputs"
-	@echo "  make data     Run full offline data pipeline -> web/public/data/"
-	@echo "  make basemap  Extract Fort Collins PMTiles from Overture tiles"
+	@echo "  make fetch    Download Overture, FAA, and USGS DEM inputs (CITY=foco|sf)"
+	@echo "  make data     Run full offline data pipeline -> web/public/data/<CITY>/"
+	@echo "  make basemap  Extract local Fort Collins PMTiles for offline dev"
 	@echo "  make schema   Export JSON Schema from Pydantic -> web/src/types/spot.ts"
 	@echo "  make dev      Start Vite dev server"
 	@echo "  make build    Typecheck and build web app for production"
@@ -15,7 +15,7 @@ help:
 	@echo "  make coverage Run Python and web tests with branch coverage reports"
 	@echo "  make lint     Run ruff, eslint, and tsc --noEmit"
 	@echo "  make format   Format Python (ruff) and web (prettier)"
-	@echo "  make zip      Create clean submission zip from git HEAD"
+	@echo "  make zip      Create submission .zip and Ashby-ready .pdf from git HEAD"
 
 setup:
 	cd pipeline && uv sync --dev

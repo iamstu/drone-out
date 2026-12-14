@@ -158,7 +158,7 @@ export function SpotSheet({
           target="_blank"
           rel="noopener noreferrer"
         >
-          Directions &nearr;
+          Directions &#x2197;
         </a>
         <button
           type="button"
@@ -173,7 +173,7 @@ export function SpotSheet({
           target="_blank"
           rel="noopener noreferrer"
         >
-          B4UFLY &nearr;
+          B4UFLY &#x2197;
         </a>
       </div>
 

@@ -1,7 +1,7 @@
 """Validate and export spots.geojson, overlays.geojson, and meta.json (Milestone M3).
 
 All exported spots are validated against `droneout.schema.SpotFeatureCollection`
-before writing to `web/public/data/`.
+before writing to `web/public/data/<city>/`.
 """
 
 from __future__ import annotations

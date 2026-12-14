@@ -1,0 +1,55 @@
+---
+name: add-location
+description: Adding a new city or metropolitan area to Drone Out across both the Python data pipeline and the React city switcher.
+---
+
+# Add Location Skill
+
+Use this skill when adding a new city to Drone Out (for example, Denver, Austin, Seattle, or Leander). Because Overture PMTiles cover the globe and NOAA/NWS wind covers the entire US, adding a new US city requires **zero backend changes** and only a few declarative config updates.
+
+## Step 1: Gather City Parameters
+Before editing code, determine:
+- **`slug` / `id_prefix`:** Short lowercase identifier (e.g., `"denver"`, `"austin"`).
+- **`name` / `state` / `display_name`:** Must match Overture's `divisions/division_area` `names.primary` value (e.g., `"Denver"`, `"CO"`, `"Denver, CO"`).
+- **`bbox_wgs84`:** `(min_lon, min_lat, max_lon, max_lat)` tightly enclosing the city. Important: `fetch_overture.py` clips the division polygon to this bbox so offshore enclaves (like SF's Farallon Islands) do not bloat the working area.
+- **`metric_crs`:** Exact UTM zone EPSG code in meters (`EPSG:326{zone}` for Northern Hemisphere, where `zone = floor((lon + 180) / 6) + 1`, e.g., `EPSG:32613` for CO, `EPSG:32610` for SF, `EPSG:32614` for Austin/Leander).
+- **`center` & `default_zoom`:** Map center `[lon, lat]` and zoom (`~11.5-12.2`).
+- **`working_area_buffer_m`:** `1500.0` for standalone cities; `500.0` for dense coastal/metro borders.
+- **`fallback_elev_m`:** Approximate mean city elevation (meters) for outlying club fields outside the clipped DEM.
+- **Local drone ordinances:** Check city/county/park rules (e.g., municipal Natural Areas, State Parks, National Park Service units) and add `natural_area_ban_note` if applicable.
+
+## Step 2: Register the City in the Pipeline
+1. Add a `CityConfig` entry to `CITIES` in `pipeline/droneout/config.py`.
+2. If the city has distinct protected-land naming that requires a hard-no (e.g., municipal preserves or regional park districts), update `_is_banned_protected()` in `pipeline/droneout/score.py` and add a matching unit test in `pipeline/tests/test_score.py`.
+
+## Step 3: Run the Data Pipeline for the New City
+From `drone-out/` (requires network access for Overture S3, FAA ArcGIS, USGS 3DEP, and NWS `/points`):
+```bash
+make data CITY=<slug>
+```
+This isolates raw/work caches under `pipeline/data/raw/<slug>/` and `pipeline/data/work/<slug>/`, and exports static files to:
+- `web/public/data/<slug>/spots.geojson`
+- `web/public/data/<slug>/overlays.geojson`
+- `web/public/data/<slug>/meta.json`
+- `web/public/data/cities.json` (updated manifest)
+
+## Step 4: Audit Spot Quality (Never Skip)
+Inspect the generated `web/public/data/<slug>/spots.geojson`:
+- Check tier balance (`great`, `ok`, `poor`, `nofly`) and file size (keep `spots.geojson` well under 500 KB).
+- Review the top 15 flyable spots and 15 no-fly spots for real-data quirks (private pastures, miscategorized POIs, missing local bans, clipped boundaries, or unexpected 0-row tables).
+- Spot-check 5-10 top locations on satellite imagery.
+
+## Step 5: Wire the City into the Web Frontend
+1. In `web/src/lib/cities.ts`:
+   - Add `"<slug>"` to the `CitySlug` union type.
+   - Add the `CityConfig` object to `CITIES` (matching `center` and `defaultZoom` from `config.py`).
+   - `CityDropdown`, `url.ts` (`#city=<slug>`), `useUrlState`, `useSpots`, `MapView`, and `AboutPanel` pick it up automatically.
+2. Update `web/src/lib/cities.test.ts` to assert the new slug is validated and resolved.
+3. Update supported-city counts and notes in `README.md`.
+
+## Step 6: Verify & Ship
+```bash
+make lint test build
+make coverage
+```
+Confirm 0 errors, 0 warnings, clean local preview in `make dev` (switching to the new city and clicking a spot to confirm live NWS wind), then commit, push, and run `make zip` if packaging a submission.

@@ -5,7 +5,7 @@ import styles from "./LayerToggle.module.css";
 export interface LayerVisibility {
   faaGrid: boolean; // FAA UAS Facility Map LAANC ceilings & 0 ft no-fly zones
   naturalAreas: boolean; // Overture protected Natural Area / Open Space polygons
-  stadiumRing: boolean; // Canvas Stadium 3 NM event TFR boundary
+  stadiumRing: boolean; // Stadium 3 NM event TFR boundary
   obstacles: boolean; // Overture PMTiles building heights, power lines, and trees
 }
 

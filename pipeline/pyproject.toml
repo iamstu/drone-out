@@ -1,7 +1,7 @@
 [project]
 name = "droneout-pipeline"
 version = "0.1.0"
-description = "Offline geospatial data pipeline for Drone Out (Fort Collins, CO)"
+description = "Offline geospatial data pipeline for Drone Out"
 requires-python = ">=3.12"
 dependencies = [
     "duckdb>=1.2.0",

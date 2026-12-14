@@ -159,7 +159,7 @@ export function AboutPanel({
               <li>
                 <strong>FAA UAS Data Delivery System</strong> (fetched{" "}
                 {formatDate(meta?.faaFetchedAtUtc)}): LAANC altitude grids,
-                Canvas Stadium event zone, recreational club fields.
+                stadium event zones, recreational club fields.
               </li>
               <li>
                 <strong>USGS 3DEP</strong> ({meta?.demSource ?? "10 m DEM"}):
@@ -182,7 +182,7 @@ export function AboutPanel({
               permitted. Always verify local park rules, active TFRs, and
               airspace in{" "}
               <a href={URLS.b4ufly} target="_blank" rel="noopener noreferrer">
-                FAA B4UFLY &nearr;
+                FAA B4UFLY &#x2197;
               </a>{" "}
               before takeoff.
             </p>

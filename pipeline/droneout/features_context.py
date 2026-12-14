@@ -252,7 +252,7 @@ def load_spatial_context(
     protected_gdf: gpd.GeoDataFrame,
     raw_candidates_gdf: gpd.GeoDataFrame,
 ) -> SpatialContext:
-    """Load and spatially index all context tables in EPSG:32613."""
+    """Load and spatially index all context tables in the active city's metric CRS."""
     buildings_gdf = read_gdf_metric(
         connection, "SELECT height, num_floors, ST_AsWKB(geometry) AS geometry FROM buildings"
     )

@@ -1,4 +1,4 @@
-"""Fetch Overture Maps layers for Fort Collins into DuckDB (Milestone M1).
+"""Fetch Overture Maps layers for the active city into DuckDB (Milestone M1).
 
 Uses a two-stage spatial filter (Parquet bbox pruning + exact ST_Intersects against
 the buffered city boundary) to exclude dateline-spanning and oversized polygons.
