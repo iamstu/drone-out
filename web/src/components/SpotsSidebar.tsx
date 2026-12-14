@@ -97,74 +97,80 @@ export function SpotsSidebar({
         </span>
       </button>
 
-      {wind.apiUnavailable && (
-        <div className={styles.windBanner} role="status">
-          Wind unavailable - showing static suitability scores without live
-          wind.
-        </div>
-      )}
-
-      {location.error && (
-        <div className={styles.geoBanner} role="status">
-          {location.error}
-        </div>
-      )}
-
-      {selectedSpot ? (
-        <SpotSheet
-          spot={selectedSpot}
-          onClose={selection.onClose}
-          droneClass={wind.droneClass}
-          windEntry={selection.windEntry}
-          onRetryWind={() => wind.onRetry(selectedSpot.properties.nwsGrid)}
-          distanceM={location.distancesById[selectedSpot.properties.id] ?? null}
-        />
-      ) : (
-        <>
-          <div className={styles.listHeader}>
-            <span>
-              Showing <strong>{list.filteredSpots.length}</strong> of{" "}
-              {list.totalCount}
-              {list.flyableNow ? " (flyable now)" : ""}
-            </span>
-            {location.hasLocation ? (
-              <div
-                className={styles.sortToggle}
-                role="group"
-                aria-label="Sort spots"
-              >
-                <button
-                  type="button"
-                  className={list.sortMode === "score" ? styles.sortOn : ""}
-                  onClick={() => list.onSortModeChange("score")}
-                >
-                  Top score
-                </button>
-                <button
-                  type="button"
-                  className={list.sortMode === "distance" ? styles.sortOn : ""}
-                  onClick={() => list.onSortModeChange("distance")}
-                >
-                  Nearest
-                </button>
-              </div>
-            ) : (
-              meta && (
-                <span className={styles.release}>
-                  Overture {meta.overtureRelease}
-                </span>
-              )
-            )}
+      <div className={styles.sheetBody}>
+        {wind.apiUnavailable && (
+          <div className={styles.windBanner} role="status">
+            Wind unavailable - showing static suitability scores without live
+            wind.
           </div>
-          <SpotList
-            spots={list.filteredSpots}
-            onSelect={list.onSelectSpot}
-            forecasts={wind.forecasts}
+        )}
+
+        {location.error && (
+          <div className={styles.geoBanner} role="status">
+            {location.error}
+          </div>
+        )}
+
+        {selectedSpot ? (
+          <SpotSheet
+            spot={selectedSpot}
+            onClose={selection.onClose}
             droneClass={wind.droneClass}
-            distancesById={location.distancesById}
+            windEntry={selection.windEntry}
+            onRetryWind={() => wind.onRetry(selectedSpot.properties.nwsGrid)}
+            distanceM={
+              location.distancesById[selectedSpot.properties.id] ?? null
+            }
           />
-        </>
-      )}
+        ) : (
+          <>
+            <div className={styles.listHeader}>
+              <span>
+                Showing <strong>{list.filteredSpots.length}</strong> of{" "}
+                {list.totalCount}
+                {list.flyableNow ? " (flyable now)" : ""}
+              </span>
+              {location.hasLocation ? (
+                <div
+                  className={styles.sortToggle}
+                  role="group"
+                  aria-label="Sort spots"
+                >
+                  <button
+                    type="button"
+                    className={list.sortMode === "score" ? styles.sortOn : ""}
+                    onClick={() => list.onSortModeChange("score")}
+                  >
+                    Top score
+                  </button>
+                  <button
+                    type="button"
+                    className={
+                      list.sortMode === "distance" ? styles.sortOn : ""
+                    }
+                    onClick={() => list.onSortModeChange("distance")}
+                  >
+                    Nearest
+                  </button>
+                </div>
+              ) : (
+                meta && (
+                  <span className={styles.release}>
+                    Overture {meta.overtureRelease}
+                  </span>
+                )
+              )}
+            </div>
+            <SpotList
+              spots={list.filteredSpots}
+              onSelect={list.onSelectSpot}
+              forecasts={wind.forecasts}
+              droneClass={wind.droneClass}
+              distancesById={location.distancesById}
+            />
+          </>
+        )}
+      </div>
     </aside>
   );
 }

@@ -3,12 +3,21 @@
   max-width: 100%;
   background: var(--color-surface-subtle);
   border-right: 1px solid var(--color-border);
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   flex-shrink: 0;
 }
 
 .sheetHandle {
   display: none;
+}
+
+.sheetBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .windBanner {
@@ -76,36 +85,40 @@
 
 @media (max-width: 767px) {
   .sidebar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 15;
     width: 100%;
+    max-height: calc(100% - 8px);
     border-right: none;
     border-top: 1px solid var(--color-border-strong);
     border-radius: 14px 14px 0 0;
-    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+    box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.14);
     transition: height 0.2s ease;
   }
 
   .sheetPeek {
-    height: 18%;
+    height: 54px;
   }
 
   .sheetHalf {
-    height: 46%;
+    height: 48%;
   }
 
   .sheetFull {
-    height: 82%;
+    height: 86%;
   }
 
   .sheetHandle {
-    position: sticky;
-    top: 0;
-    z-index: 4;
+    flex-shrink: 0;
     width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 0.22rem;
-    padding: 0.4rem 0.75rem 0.35rem;
+    padding: 0.45rem 0.75rem 0.4rem;
     background: var(--color-surface);
     border: none;
     border-bottom: 1px solid var(--color-border);

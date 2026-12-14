@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import type { DroneClass } from "../lib/flyability";
 import { DroneClassToggle } from "./DroneClassToggle";
 import styles from "./TopBar.module.css";
@@ -43,6 +43,91 @@ const FILTERS: { id: TierFilter; label: string }[] = [
   { id: "nofly", label: "No-fly" },
 ];
 
+function MobileFilterDropdown({
+  filter,
+  counts,
+  onFilterChange,
+}: {
+  filter: TierFilter;
+  counts: Record<TierFilter, number>;
+  onFilterChange: (filter: TierFilter) => void;
+}): ReactElement {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const activeOption =
+    FILTERS.find((option) => option.id === filter) ?? FILTERS[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (event: MouseEvent): void => {
+      if (
+        wrapRef.current &&
+        event.target instanceof Node &&
+        !wrapRef.current.contains(event.target)
+      ) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return (): void => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={wrapRef} className={styles.filterDropdown}>
+      <button
+        type="button"
+        className={styles.filterTrigger}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-label="Filter spots by rating"
+        onClick={() => setOpen((wasOpen) => !wasOpen)}
+      >
+        <span>
+          {activeOption?.label ?? "All"} ({counts[filter]})
+        </span>
+        <span aria-hidden="true">{open ? "\u25B4" : "\u25BE"}</span>
+      </button>
+
+      {open && (
+        <div
+          className={styles.filterMenu}
+          role="listbox"
+          aria-label="Filter spots by rating"
+        >
+          {FILTERS.map((option) => {
+            const isSelected = filter === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                className={`${styles.filterOption} ${isSelected ? styles.filterOptionActive : ""}`}
+                onClick={() => {
+                  onFilterChange(option.id);
+                  setOpen(false);
+                }}
+              >
+                <span>{option.label}</span>
+                <span className={styles.filterOptionCount}>
+                  {counts[option.id]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function TopBar({
   search,
   wind,
@@ -51,22 +136,68 @@ export function TopBar({
 }: TopBarProps): ReactElement {
   return (
     <header className={styles.bar}>
-      <div className={styles.brand}>
-        <span className={styles.logo} aria-hidden="true">
-          &#x25CE;
-        </span>
-        <div>
-          <h1 className={styles.title}>Drone Out</h1>
-          <span className={styles.city}>Fort Collins, CO</span>
+      <div className={styles.brandRow}>
+        <div className={styles.brand}>
+          <span className={styles.logo} aria-hidden="true">
+            &#x25CE;
+          </span>
+          <div>
+            <h1 className={styles.title}>Drone Out</h1>
+            <span className={styles.city}>Fort Collins, CO</span>
+          </div>
+        </div>
+
+        <div className={styles.brandActions}>
+          <div className={styles.droneToggleWrap}>
+            <DroneClassToggle
+              value={wind.droneClass}
+              onChange={wind.onDroneClassChange}
+            />
+          </div>
+          <button
+            type="button"
+            className={`${styles.utilBtn} ${styles.aboutBtn}`}
+            onClick={onOpenAbout}
+            aria-label="About Drone Out, scoring weights, and data sources"
+          >
+            About
+          </button>
         </div>
       </div>
 
-      <div className={styles.controls}>
-        <DroneClassToggle
-          value={wind.droneClass}
-          onChange={wind.onDroneClassChange}
+      <div className={styles.searchRow}>
+        <input
+          type="search"
+          className={styles.search}
+          placeholder="Search parks or areas..."
+          aria-label="Search parks or areas"
+          value={search.query}
+          onChange={(event) => search.onQueryChange(event.target.value)}
         />
 
+        <MobileFilterDropdown
+          filter={search.filter}
+          counts={search.counts}
+          onFilterChange={search.onFilterChange}
+        />
+
+        <nav className={styles.pills} aria-label="Filter spots by rating">
+          {FILTERS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className={`${styles.pill} ${search.filter === option.id ? styles.active : ""}`}
+              aria-pressed={search.filter === option.id}
+              onClick={() => search.onFilterChange(option.id)}
+            >
+              {option.label}{" "}
+              <span className={styles.count}>{search.counts[option.id]}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      <div className={styles.actionRow}>
         <button
           type="button"
           className={`${styles.flyNowBtn} ${wind.flyableNow ? styles.flyNowActive : ""}`}
@@ -92,39 +223,6 @@ export function TopBar({
         >
           <span aria-hidden="true">&#x2316;</span>
           <span>{location.locating ? "Locating..." : "Near me"}</span>
-        </button>
-
-        <input
-          type="search"
-          className={styles.search}
-          placeholder="Search parks or areas..."
-          aria-label="Search parks or areas"
-          value={search.query}
-          onChange={(event) => search.onQueryChange(event.target.value)}
-        />
-
-        <nav className={styles.pills} aria-label="Filter spots by rating">
-          {FILTERS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              className={`${styles.pill} ${search.filter === option.id ? styles.active : ""}`}
-              aria-pressed={search.filter === option.id}
-              onClick={() => search.onFilterChange(option.id)}
-            >
-              {option.label}{" "}
-              <span className={styles.count}>{search.counts[option.id]}</span>
-            </button>
-          ))}
-        </nav>
-
-        <button
-          type="button"
-          className={styles.utilBtn}
-          onClick={onOpenAbout}
-          aria-label="About Drone Out, scoring weights, and data sources"
-        >
-          About
         </button>
       </div>
     </header>

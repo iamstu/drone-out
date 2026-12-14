@@ -145,3 +145,10 @@
 .stadium {
   border-top: 2px dashed var(--color-stadium);
 }
+
+@media (max-width: 767px) {
+  .wrap {
+    left: 0.65rem;
+    bottom: 4.1rem;
+  }
+}

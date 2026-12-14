@@ -46,8 +46,8 @@
 
 @media (max-width: 767px) {
   .card {
-    top: auto;
-    bottom: 2.7rem;
+    top: 3.35rem;
+    bottom: auto;
     left: 0.65rem;
     right: 0.65rem;
     transform: none;

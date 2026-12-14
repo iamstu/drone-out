@@ -49,6 +49,8 @@ async function detectLocalTilesBase(
   base: string,
   signal: AbortSignal,
 ): Promise<string | null> {
+  // Local PMTiles extracts are gitignored and dev-only; skip HEAD probe in prod to avoid 404 console noise
+  if (!import.meta.env.DEV) return null;
   const localBase = `${window.location.origin}${base}data/tiles`;
   try {
     const response = await fetch(`${localBase}/base.pmtiles`, {

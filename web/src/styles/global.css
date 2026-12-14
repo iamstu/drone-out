@@ -22,3 +22,13 @@ body,
   color: var(--color-ink);
   background: var(--color-surface-subtle);
 }
+
+.maplibregl-ctrl-attrib {
+  max-width: calc(100vw - 24px);
+}
+
+@media (min-width: 768px) {
+  .maplibregl-ctrl-compass {
+    display: none !important;
+  }
+}

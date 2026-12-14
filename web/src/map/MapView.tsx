@@ -173,10 +173,14 @@ export function MapView(props: MapViewProps): ReactElement {
       zoom: FOCO_ZOOM,
       minZoom: 9.5,
       maxZoom: 17.5,
-      attributionControl: { compact: true },
+      attributionControl: false,
     });
     map.addControl(
       new maplibregl.NavigationControl({ showCompass: true }),
+      "top-right",
+    );
+    map.addControl(
+      new maplibregl.AttributionControl({ compact: true }),
       "top-right",
     );
 
